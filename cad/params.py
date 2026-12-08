@@ -17,10 +17,9 @@ PLACEHOLDER, and re-run build.py.
 """
 
 PLACEHOLDER = {
-    "hdmi_plug_w/hdmi_plug_t/hdmi_plug_len": "flat ribbon HDMI with right-angle plugs chosen, plug not measured yet. "
-                                             "len = how far the plug stands out past the board edge",
+    "hdmi_plug_len": "plug measured off the socket (16.6 mm overall); stand-out assumes about 8.5 mm goes "
+                     "into the socket. Confirm plugged in",
     "active_off_x": "left/right margins given as 0.1 in each do not add up to the 85.5 mm board, kept centred",
-    "active_off_z": "narrow 0.1 in margin assumed to be on the header edge of the display board",
     "usb_c_overmold": "panel lead plug at the bank end not measured",
 }
 
@@ -53,12 +52,25 @@ disp_l, disp_w = 85.5, 60.6      # verified
 disp_board_t = 5.6               # LCD + PCB, glass face to PCB back
 active_w, active_h = 75.4, 50.8  # measured lit area (2.968 x 2.0 in)
 active_margin_narrow = 2.54                         # measured, lit area to board edge on the narrow side
-active_off_x, active_off_z = 0.0, disp_w / 2 - active_margin_narrow - active_h / 2
+# measured 2026-12-07, across the short side: body 56.66, 60.54 over four tabs (10.43 long, 10.5 from
+# each end, 44 apart), screen 51.5. All centred, so the window is centred too. The pocket keeps
+# disp_w (60.6): the tabs locate the display in it. The first bezel's window sat 2.4 mm off centre.
+disp_body_w, disp_tab_len = 56.66, 10.43
+disp_tab_off = 44.0 / 2 + disp_tab_len / 2     # tab centre from the display centre, along its length
+screen_h = 51.5
+active_off_x, active_off_z = 0.0, 0.0
+bez_win_h = screen_h - 2 * 0.4                       # window overlaps the screen 0.4 mm top and bottom
 disp_overhang_hdmi = disp_w - pi_w
 # The display is NOT stacked on the Pi. It mounts in the bezel on its own and is
-# wired to the shim with 7 jumpers plus an HDMI cable (design update 2026-11-11).
+# wired to the shim with 8 jumpers plus an HDMI cable (design update 2026-11-11).
 pi_shim_h = 24.5                 # measured
-hdmi_plug_w, hdmi_plug_t, hdmi_plug_len = 20.0, 8.0, 14.0
+# HDMI: chenyang FPC ribbon, Type A male both ends, 90 deg UP, 0.2 m (measured 2026-12-06).
+# Each end is a plug on a small adapter board ("flag") 16.5 wide x 14.7 deep, square to
+# the plug, with the ribbon latch on its far edge. 16.6 mm overall along the plug axis,
+# plug 4.5 thick. t = flag depth, measured square to the board the plug goes into.
+# At the Pi the flag points toward the display, at the display it points toward the Pi.
+hdmi_plug_w, hdmi_plug_t, hdmi_plug_len = 16.5, 14.7, 9.0
+hdmi_ribbon_len = 200.0
 disp_hdr_len, disp_hdr_h, jumper_len = 33.0, 8.5, 12.0   # measured, header centred on its edge
 disp_hdr_x0 = (disp_l - disp_hdr_len) / 2
 disp_hdmi_x = 32.0               # confirmed
@@ -84,7 +96,7 @@ bank_l, bank_w, bank_t = 145.5, 68.6, 16.5
 bank_port_z = 15.85            # USB-A centre
 bank_usbc_z = 36.2             # USB-C in/out centre (to the panel charge port)
 bank_usbc_out_z = 54.2         # USB-C out, unused
-bank_btn_from_port_end = 17.8  # button on the long thin side, also the LED row position
+bank_btn_from_port_end = 22.8  # button centre on the long thin side; 17.8 put the clamp notch 5 mm off (test fit 2026-12-07)
 usb_a_overmold, micro_usb_overmold, usb_c_overmold = 22.0, 22.0, 20.0
 usb_a_overmold_w = 18.4        # measured, widest part of the bank-end plug
 cable_bend_r = 25.0
@@ -200,6 +212,7 @@ grip_x0, grip_x1, grip_z0, grip_z1 = W - 40.0, W - 8.0, 28.0, 80.0
 foot_w, foot_t = 32.0, 4.0
 foot_y, foot_z = 6.0, 2.2                           # pivot axis
 foot_pin_d = 1.75
+foot_hole_extra = 0.1                               # foot hole radius over the pin, 1.95 mm hole as modelled
 foot_ceiling = foot_z + foot_t / 2 + 0.4            # pocket roof, also the 90 degree stop
 foot_heel = foot_ceiling - foot_z
 feet = {"foot-tall": (31.0, 15.0), "foot-short": (69.0, 8.0)}   # name: (x0, tilt in degrees)

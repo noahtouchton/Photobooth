@@ -18,7 +18,7 @@ mirrored onto the screen face. The lens coupon is new.
 cad/.venv/Scripts/python cad/build.py
 ```
 
-Assembly guide PDF (part pictures, hardware list, steps), after `build.py`:
+Assembly guide PDF (part pictures, hardware list, steps, and a full print-wire-assemble tutorial from `tutorial.py`), after `build.py`:
 
 ```bash
 cad/.venv/Scripts/python cad/guide.py
@@ -38,12 +38,13 @@ Output in `out/`: `step/` and `stl/` (one file per part, `partname_material_colo
 |---|---|---|
 | Width | 211.5 mm | 150 to 160 |
 | Height | 118 mm | 105 to 115 |
-| Depth | 69.5 mm (+6.5 lens turret) | 55 to 65 |
+| Depth | 76.2 mm (+6.5 lens turret) | 55 to 65 |
 | Vent area | 770 mm² | 600 minimum |
 | Closure screws | 8 x M3 | 6 to 8 |
 
 All three are over target. Depth grew 4 mm when the display was separated from
-the Pi (see below). Height is now set by the micro-USB power plug and its bend
+the Pi (see below), and 6.7 mm more when the real HDMI ribbon plug was measured
+(2026-12-06): its adapter board stands 14.7 mm off the display. Height is now set by the micro-USB power plug and its bend
 above the Pi, not by the lens, so a right-angle micro-USB plug would let it drop. Width is the measured bank (145.5 mm long, ports on a short end)
 plus 13 mm for the left closure bosses plus the 47 mm plug bay the brief's cable
 rule requires (USB-A overmold + 25 mm bend radius). The bank alone with two
@@ -62,7 +63,7 @@ and the stand-in components. Cables and wires are not modelled.
   face the subject. The back face is plain: stripe, grip panel, charge port.
 - **Bank stands on its long edge against the back wall**, not flat on the floor.
   Lying flat needs about 76 mm of depth for a 68 mm wide bank. On edge it stays
-  in the lower 75 mm of the case and keeps depth at 64.
+  in the lower 75 mm of the case and keeps depth down.
 - **Frame plate** sits between the bank (back) and the Pi stack (screen side) and
   screws to four posts in the screen shell. Bank, Pi and shim come out as one
   assembly. The camera board rides on the ring carrier behind the lens insert,
@@ -73,7 +74,7 @@ and the stand-in components. Cables and wires are not modelled.
   slightly off-lens.
 - **Display is separate from the Pi** (update 2026-11-11). It sits in the bezel
   pocket in the screen shell, held by four clips on the bezel screws, and connects
-  to the shim by 7 jumpers plus an HDMI cable. Its header edge is up, above the
+  to the shim by 8 jumpers plus an HDMI cable. Its header edge is up, above the
   Pi's HDMI plug, which centres the screen vertically on its face. The
   display's own HDMI plug points down between the display and the Pi stack, and
   that plug's thickness is what sets the gap between them.
@@ -119,8 +120,8 @@ brief, so do not leave the camera on a car dashboard in summer.
 |---|---|---|---|
 | back-shell | PETG black | back face down | none |
 | screen-shell | PETG black | screen face down | none |
-| frame | PETG black | Pi side down | none, 2 mm cradle lip bridges |
-| bank-clamp | PETG black | top face down | none |
+| frame | PETG black | Pi side down | normal (grid) supports under the plate, which stands 4 mm up on the Pi standoffs. Tree supports failed here |
+| bank-clamp | PETG black | frame-side face down | under the two screw tabs |
 | display-clips (4 in one file) | PETG black | flat | none |
 | lens-insert | PETG black | front rim down | under the flange |
 | ring-carrier | PETG black | camera posts up | under the disc |
@@ -132,7 +133,7 @@ brief, so do not leave the camera on a car dashboard in summer.
 | grip-panel | TPU 95A black | flat | none |
 | bumper x4 | TPU 95A black | on end | none |
 
-Orientations are design intent. Nothing has been sliced yet.
+Rotate in the slicer: STLs are exported in assembly orientation.
 
 ## Screws by location
 
@@ -159,18 +160,18 @@ Orientations are design intent. Nothing has been sliced yet.
 - HDMI cable: from the bottom edge of the display, around to the top edge of the
   Pi. It crosses the frame assembly to screen shell joint, so plug it in last
   before the frame drops in.
-- The 7 display jumpers run from the top of the display down to the shim
+- The 8 display jumpers run from the top of the display down to the shim
   terminals at the bottom of the Pi. Same joint, same rule.
 - USB-A lead: out of the bank into the bay, up and over to the Pi power port on
   the top edge of the Pi.
 
 ## Still open
 
-1. **HDMI cable.** A flat ribbon HDMI cable with right-angle plugs is the
-   chosen link. It must be full-size HDMI (Type A) male at BOTH ends. The
-   CYFPV/JSER cable looked at on 2026-11-11 is Mini HDMI at one end and does not
-   fit the Pi 3B+ or the display. The plug is a stand-in (20 wide, 8 thick, standing 14 mm past
-   the board edge) until the real cable is measured.
+1. **HDMI plug stand-out.** The cable is chosen and measured (2026-12-06): chenyang
+   FPC ribbon, HDMI Type A male at both ends, 90 degree UP, 0.2 m. Each plug sits on
+   an adapter board 16.5 wide and 14.7 deep, 16.6 mm overall along the plug. How far
+   it stands out past the board edge when plugged in is estimated at 9 mm
+   (16.6 minus about 8.5 inside the socket). Measure it plugged into the Pi.
 2. **Display lit-area position.** The 0.1 in narrow margin is assumed to be on
    the header edge of the board, with the 0.27 in wide margin opposite. Left and
    right are kept centred, because 0.1 in each side does not add up to the
@@ -188,7 +189,7 @@ Orientations are design intent. Nothing has been sliced yet.
   feet stay stowed only by a tight hole on the pin. Print `coupon-foot-hinge`
   with both feet first. If the feet flop open, they need a detent.
 - **Bank orientation.** Port end toward the bay, LED face toward the back wall,
-  button side up under a notch in the bank clamp. The LEDs and button are 18 mm
+  button side up under a notch in the bank clamp. The button centre is 23 mm (measured on the clamp, 2026-12-07)
   from the port end, which is not behind the door. Charge state is
   checked with the back shell off.
 - **Panel USB-C.** The body (12.1 x 10.4) is as tall as the flange, so the flange

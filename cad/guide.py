@@ -13,6 +13,7 @@ import cadquery as cq
 
 import params as p
 import parts
+import tutorial
 
 OUT = Path(__file__).parent / "out"
 IMG = OUT / "guide"
@@ -144,8 +145,8 @@ PURCHASED = [
     ("USB-A to micro-USB cable, 1 ft", "bank to Pi power"),
     ("Panel-mount USB-C extension", "charge port to bank USB-C"),
     ("16 mm shutter button", "top of the back shell"),
-    ("HDMI ribbon cable", "full-size HDMI male at BOTH ends, right-angle plugs, ~20 cm"),
-    ("7 male Dupont jumpers", "shim terminals to display header"),
+    ("HDMI ribbon cable", "chenyang FPC, HDMI Type A male both ends, 90 deg UP, 0.2 m"),
+    ("8 male Dupont jumpers, 22 AWG", "shim terminals to display header (see the wiring table)"),
     ("80 mm of 1.75 mm filament", "pin for the tilt feet"),
 ]
 
@@ -327,7 +328,7 @@ STEPS = [
         "Plug the shim onto the GPIO header.",
     ], None),
     ("Cable up and drop the frame in", ["step-7.png"], [
-        "Before the frame goes in: plug the HDMI ribbon into the display (bottom edge) and the 7 jumpers into the display header (top edge).",
+        "Before the frame goes in: plug the HDMI ribbon into the display (bottom edge) and the 8 jumpers into the display header (top edge). The plug's small board should point back, away from the screen.",
         "Plug the CSI ribbon from the camera into the Pi's camera socket. It runs behind the display and over the top of the Pi with one fold.",
         "Lower the frame assembly onto the four posts, Pi side down toward the display.",
         "Plug the HDMI ribbon into the Pi (top edge) and the jumpers into the shim terminals (bottom edge).",
@@ -434,8 +435,8 @@ def build_pdf():
                        colWidths=[CW / 2, CW / 2], style=[("VALIGN", (0, 0), (-1, -1), "BOTTOM"),
                                                           ("ALIGN", (0, 0), (-1, 0), "CENTER")]))
     story.append(Paragraph(
-        "<b>Pre-release.</b> The two shells and the bumpers are not final: the HDMI ribbon cable plug still has to be "
-        "measured, and it sets the case depth and the screen position. The test coupons should be checked first.", NOTE))
+        "<b>Check the coupons first.</b> The HDMI ribbon plug is measured (2026-12-06) and the case depth is set by it. "
+        "Print and test-fit the coupons before the two shells and the bumpers.", NOTE))
     story.append(PageBreak())
 
     # ---- part catalogue
@@ -534,7 +535,7 @@ def build_pdf():
     story.append(Paragraph("Before closing up, check", CARD_T))
     for t in [
         "CSI ribbon is not kinked where it folds over the top edge of the Pi.",
-        "HDMI ribbon and the 7 jumpers are fully seated at both ends.",
+        "HDMI ribbon and the 8 display jumpers are fully seated at both ends.",
         "The micro-USB power plug has room above the Pi (it is the tightest bend in the case).",
         "Button and charge-port wires are not lying on the seam.",
         "The power bank button can be reached through the notch in the bank clamp.",
@@ -542,9 +543,36 @@ def build_pdf():
     ]:
         story.append(Paragraph(f"-  {t}", BODY))
     story.append(Spacer(1, 4 * mm))
-    story.append(Paragraph("Still open in the model: HDMI ribbon plug dimensions (sets case depth and screen height), "
+    story.append(Paragraph("Still open in the model: HDMI plug stand-out when plugged in (estimated 9 mm), "
                            "display lit-area offset (check on the display coupon), panel USB-C lead plug length, "
                            "tipping margin at 15 degrees (estimated, not measured).", NOTE))
+
+    # ---- full build tutorial
+    story.append(PageBreak())
+    story.append(Paragraph("Full build tutorial", H1))
+    story.append(Paragraph("From files to a working camera: print, test-fit, set up the Pi, wire, assemble, power on. "
+                           "Pin numbers follow the display vendor's driver and the design brief.", SMALL))
+    story.append(Spacer(1, 4 * mm))
+    for title, intro, blocks in tutorial.SECTIONS:
+        story.append(Paragraph(title, ParagraphStyle("H2K", parent=H2, keepWithNext=1)))
+        if intro:
+            story.append(Paragraph(intro, ParagraphStyle("BK", parent=BODY, keepWithNext=1)))
+            story.append(Spacer(1, 2 * mm))
+        for b in blocks:
+            kind = b[0]
+            if kind == "steps":
+                for n, t in enumerate(b[1], 1):
+                    story.append(Paragraph(f"<b>{n}.</b>  {t}", BODY))
+                    story.append(Spacer(1, 1 * mm))
+            elif kind == "bullets":
+                for t in b[1]:
+                    story.append(Paragraph(f"-  {t}", BODY))
+            elif kind == "note":
+                story.append(Paragraph(b[1], NOTE))
+            elif kind == "table":
+                story.append(table(b[1], b[2], [f * CW for f in b[3]]))
+            story.append(Spacer(1, 2.5 * mm))
+        story.append(Spacer(1, 3 * mm))
 
     doc = SimpleDocTemplate(str(PDF), pagesize=letter, leftMargin=M, rightMargin=M, topMargin=M, bottomMargin=18 * mm,
                             title="Photobooth camera - assembly guide", author="Photobooth CAD")

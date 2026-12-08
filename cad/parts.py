@@ -71,9 +71,10 @@ def bumpers():
 
 # ------------------------------------------------------------------ lens / flash insert
 def _turret_hole_raw():
-    h = cyl_y(p.cam_cx, p.cam_cz, p.barrel_r + p.fit_slide, p.D - p.wall - 1, p.D + 1)
+    # lens coupon 2026-12-06: 0.3 mm per side let the insert wobble, so use press clearance
+    h = cyl_y(p.cam_cx, p.cam_cz, p.barrel_r + p.fit_press, p.D - p.wall - 1, p.D + 1)
     for s in (-1, 1):
-        h = h.union(cyl_y(p.cam_cx + s * p.lobe_off, p.cam_cz, p.lobe_r + p.fit_slide, p.D - p.wall - 1, p.D + 1))
+        h = h.union(cyl_y(p.cam_cx + s * p.lobe_off, p.cam_cz, p.lobe_r + p.fit_press, p.D - p.wall - 1, p.D + 1))
     return h
 
 
@@ -146,7 +147,8 @@ def foot(name):
     prof = (cq.Workplane("YZ").polyline([(0, h), (L - 1.5, h), (L, h - 1.5), (L, -h), (-e, -h), (-e, 0), (0, 0)])
             .close().extrude(p.foot_w))
     prof = prof.union(cq.Workplane("YZ").circle(h).extrude(p.foot_w))
-    prof = prof.cut(cq.Workplane("YZ").circle(p.foot_pin_d / 2 - 0.03).extrude(p.foot_w))   # tight on the pin
+    # printed holes come out undersize: 1.69 mm would not take the filament (test print 2026-12-06)
+    prof = prof.cut(cq.Workplane("YZ").circle(p.foot_pin_d / 2 + p.foot_hole_extra).extrude(p.foot_w))
     return prof.translate((x0, p.foot_y, p.foot_z))
 
 
@@ -256,10 +258,18 @@ def screen_shell():
 def display_bezel():
     k = p.bez_pocket
     b = box(p.nose_x0, p.nose_x1, -p.bezel_proud, 5.0, p.nose_z0, p.nose_z1)
-    b = b.cut(box(p.disp_x0 - k, p.disp_x1 + k, p.bezel_lip_t - p.bezel_proud, 6, p.disp_z0 - k, p.disp_z1 + k))
+    # pocket fits the display body (56.66) so it can only sit centred; the four side tabs get notches
+    y0 = p.bezel_lip_t - p.bezel_proud
+    zc = (p.disp_z0 + p.disp_z1) / 2
+    hb = p.disp_body_w / 2 + k
+    b = b.cut(box(p.disp_x0 - k, p.disp_x1 + k, y0, 6, zc - hb, zc + hb))
+    for sx in (-1, 1):
+        xt = p.disp_cx + sx * p.disp_tab_off
+        b = b.cut(box(xt - p.disp_tab_len / 2 - 0.75, xt + p.disp_tab_len / 2 + 0.75, y0, 6,
+                      p.disp_z0 - k, p.disp_z1 + k))
     wx, wz = p.disp_cx + p.active_off_x, (p.disp_z0 + p.disp_z1) / 2 + p.active_off_z
     b = b.cut(box(wx - p.active_w / 2 - 1, wx + p.active_w / 2 + 1, -2, 3,
-                  wz - p.active_h / 2 - 1, wz + p.active_h / 2 + 1))
+                  wz - p.bez_win_h / 2, wz + p.bez_win_h / 2))
     for x, z in p.bez_ears:
         up = z > p.nose_z1
         edge = p.nose_z1 if up else p.nose_z0
@@ -336,7 +346,7 @@ def bank_clamp():
         c = c.cut(cyl_y(x, z, p.m3_clear / 2, y_tab - 1, y_tab + 4))
     # finger notch over the bank button
     bx = p.bank_x1 - p.bank_btn_from_port_end
-    c = c.cut(box(bx - 6.5, bx + 6.5, p.y_f1 + 4.0, p.y_lip1 + 1, p.bank_z1 - 4, p.clamp_z1 + 1))
+    c = c.cut(box(bx - 7.5, bx + 7.5, p.y_f1 + 4.0, p.y_lip1 + 1, p.bank_z1 - 4, p.clamp_z1 + 1))
     return c
 
 
@@ -344,7 +354,13 @@ def bank_clamp():
 def components():
     """Purchased parts as simple keep-out solids, for fit checks and renders."""
     c = {}
-    c["display"] = box(p.disp_x0, p.disp_x1, p.y_glass, p.y_disp_back, p.disp_z0, p.disp_z1)
+    zc = (p.disp_z0 + p.disp_z1) / 2
+    d = box(p.disp_x0, p.disp_x1, p.y_glass, p.y_disp_back, zc - p.disp_body_w / 2, zc + p.disp_body_w / 2)
+    for sx in (-1, 1):                                                         # side tabs
+        xt = p.disp_cx + sx * p.disp_tab_off
+        d = d.union(box(xt - p.disp_tab_len / 2, xt + p.disp_tab_len / 2, p.y_glass, p.y_disp_back,
+                        p.disp_z0, p.disp_z1))
+    c["display"] = d
     hx0 = p.disp_x0 + p.disp_hdr_x0
     c["display-header-jumpers"] = box(hx0, hx0 + p.disp_hdr_len, p.y_disp_back,
                                       p.y_disp_back + p.disp_hdr_h + p.jumper_len, p.disp_z1 - 6, p.disp_z1 - 1)
@@ -393,8 +409,8 @@ SHELL = (0.17, 0.17, 0.18)
 PARTS = {
     "back-shell": (back_shell, "PETG", "black", SHELL, "back face on the plate", "none", 55),
     "screen-shell": (screen_shell, "PETG", "black", SHELL, "screen face on the plate", "none", -55),
-    "frame": (frame, "PETG", "black", BLACK, "Pi side on the plate, cradle rails up", "none (2 mm cradle lip bridges)", 0),
-    "bank-clamp": (bank_clamp, "PETG", "black", BLACK, "top face on the plate", "none", 18),
+    "frame": (frame, "PETG", "black", BLACK, "Pi side on the plate, cradle rails up", "normal (grid) supports under the plate, which stands 4 mm up on the Pi standoffs; tree supports failed here", 0),
+    "bank-clamp": (bank_clamp, "PETG", "black", BLACK, "long flat face that sits against the frame on the plate", "under the two screw tabs", 18),
     "display-bezel": (display_bezel, "PLA", "galaxy-black", GBLACK, "screen-side lip on the plate", "under the 4 screw ears", -95),
     "display-clips": (display_clips, "PETG", "black", BLACK, "flat, set of 4 in one file", "none", -30),
     "lens-insert": (lens_insert, "PETG", "black", BLACK, "front rim on the plate", "under the flange", -125),
@@ -423,6 +439,10 @@ def coupons():
                 p.cam_cz - p.flange_r - m, p.cam_cz + p.flange_r + m)),
         "coupon-foot-hinge_PETG": ss.intersect(
             box(p.foot_groove_x0 - 1.5, p.foot_groove_x1 + 1.3, -1, 34, -1, p.foot_ceiling + 1.6)),
+        # lip + 1.5 mm of pocket wall: lay the display in face down
+        "coupon-bezel-window_PLA": display_bezel().intersect(
+            box(p.nose_x0 - 1, p.nose_x1 + 1, -p.bezel_proud - 1, p.bezel_lip_t - p.bezel_proud + 1.5,
+                p.nose_z0 - 1, p.nose_z1 + 1)),
         "coupon-bank-cradle_PETG": fr.intersect(
             box(p.bank_x0 - 3, p.bank_x1 + 3, p.y_f0, p.D, 0, p.clamp_z1 + 9)),
     }

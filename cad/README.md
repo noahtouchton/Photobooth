@@ -131,7 +131,7 @@ brief, so do not leave the camera on a car dashboard in summer.
 | foot-tall, foot-short | PETG black | on a side face | none |
 | stripe-inlay | PLA galaxy green | flat | none |
 | grip-panel | TPU 95A black | flat | none |
-| bumper x4 | TPU 95A black | on end | none |
+| bumper x4 | TPU 95A black | on end, one lip flat on the plate | under the top lip (a 13.5 mm overhang). On the X2D, put the supports in PLA or support filament from the second nozzle: it peels off TPU cleanly |
 
 Rotate in the slicer: STLs are exported in assembly orientation.
 

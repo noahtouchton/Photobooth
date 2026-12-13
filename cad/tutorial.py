@@ -33,7 +33,7 @@ PRINT_PLATES = [
     ("7  Soft parts", "TPU 95A black",
      "stl/bumper-left-bottom, bumper-left-top, bumper-right-bottom, bumper-right-top (all _TPU95A_black), "
      "stl/grip-panel_TPU95A_black",
-     "Bumpers on end, corner axis vertical. Grip panel flat. Slow (about 30 mm/s), dry filament."),
+     "Bumpers on end, corner axis vertical, one lip flat on the plate. The top lip overhangs 13.5 mm: support it, ideally with PLA or support filament from the second nozzle. Grip panel flat, no supports. Slow (about 30 mm/s), dry filament."),
 ]
 
 DISPLAY_WIRES = [

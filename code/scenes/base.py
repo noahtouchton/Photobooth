@@ -2,7 +2,7 @@ class Scene:
     def __init__(self, app):
         self.app = app
 
-    def handle_events(self, event):
+    def handle_event(self, event):
         pass
 
     def update(self, dt):

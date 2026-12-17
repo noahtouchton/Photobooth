@@ -9,7 +9,7 @@ class MenuScene(Scene):
         font = pygame.font.Font(None, 64)
         self.label = font.render("Menu goes here", True, settings.WHITE)
 
-    def handle_events(self, event):
+    def handle_event(self, event):
         if event.type == BUTTON_PRESSED:
             self.app.change_scene("idle")
 

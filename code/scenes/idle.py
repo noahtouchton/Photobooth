@@ -3,7 +3,7 @@ import settings
 from events import BUTTON_PRESSED
 from scenes.base import Scene
 
-class IdelScene(Scene):
+class IdleScene(Scene):
     def __init__(self, app):
         super().__init__(app)
         big_font = pygame.font.Font(None, 96)
@@ -11,7 +11,7 @@ class IdelScene(Scene):
         self.title = big_font.render("Photobooth", True, settings.WHITE)
         self.prompt = small_font.render("Press the button to start", True, settings.WHITE)
 
-    def handle_events(self, event):
+    def handle_event(self, event):
         if event.type == BUTTON_PRESSED:
             self.app.change_scene("menu")
 

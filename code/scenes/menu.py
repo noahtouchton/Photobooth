@@ -1,5 +1,6 @@
-"""Settings menu. Tap a row to change it; changes are saved straight away.
-The shutter button goes back to the live view."""
+"""Settings menu: a 2 x 4 grid of tiles. Tapping a setting tile changes it
+(saved straight away); the others open their own screen. The shutter button
+goes back to the live view."""
 
 import pygame
 
@@ -24,19 +25,25 @@ class MenuScene(Scene):
         self.back_button = ui.Button((8, 6, 84, 40), "Back", self.back, size=24)
         self.title = ui.text("Settings", 30)
 
-        row_h, gap, top = 46, 6, 54
-        row_w = width - 16
+        gap, top = 6, 54
+        tile_w = (width - 16 - gap) // 2
+        tile_h = (height - top - 6 - 3 * gap) // 4
 
-        def row(i):
-            return (8, top + i * (row_h + gap), row_w, row_h)
+        def tile(col, row):
+            return (8 + col * (tile_w + gap), top + row * (tile_h + gap), tile_w, tile_h)
 
-        self.mode_row = ui.Button(row(0), "", self.toggle_mode)
-        self.timer_row = ui.Button(row(1), "", self.toggle_timer)
-        self.flash_row = ui.Button(row(2), "", self.toggle_flash)
-        self.gallery_row = ui.Button(row(3), "Gallery", lambda: app.change_scene("gallery"))
         power_label = "Power off" if app.on_pi else "Quit"
-        self.power_row = ui.Button(row(4), power_label, self.ask_power_off, color=settings.DANGER)
-        self.rows = [self.mode_row, self.timer_row, self.flash_row, self.gallery_row, self.power_row]
+        self.mode_tile = ui.Button(tile(0, 0), "", self.toggle_mode, size=24)
+        self.timer_tile = ui.Button(tile(1, 0), "", self.toggle_timer, size=24)
+        self.flash_tile = ui.Button(tile(0, 1), "", self.toggle_flash, size=24)
+        self.print_tile = ui.Button(tile(1, 1), "", self.toggle_auto_print, size=24)
+        self.tiles = [
+            self.mode_tile, self.timer_tile, self.flash_tile, self.print_tile,
+            ui.Button(tile(0, 2), "Gallery", lambda: app.change_scene("gallery"), size=24),
+            ui.Button(tile(1, 2), "Printer", lambda: app.change_scene("printer"), size=24),
+            ui.Button(tile(0, 3), "Wi-Fi", lambda: app.change_scene("wifi"), size=24),
+            ui.Button(tile(1, 3), power_label, self.ask_power_off, size=24, color=settings.DANGER),
+        ]
         self.refresh_labels()
 
         # power-off confirmation
@@ -48,10 +55,11 @@ class MenuScene(Scene):
 
     def refresh_labels(self):
         prefs = self.app.prefs
-        self.mode_row.set_label(f"Mode: {MODE_NAMES[prefs['mode']]}")
+        self.mode_tile.set_label(f"Mode: {MODE_NAMES[prefs['mode']]}")
         timer = f"{prefs['timer']} s" if prefs["timer"] else "Off"
-        self.timer_row.set_label(f"Self-timer: {timer}")
-        self.flash_row.set_label(f"Flash: {'On' if prefs['flash'] else 'Off'}")
+        self.timer_tile.set_label(f"Timer: {timer}")
+        self.flash_tile.set_label(f"Flash: {'On' if prefs['flash'] else 'Off'}")
+        self.print_tile.set_label(f"Auto-print: {'On' if prefs['auto_print'] else 'Off'}")
 
     def toggle_mode(self):
         self.app.prefs["mode"] = next_in(MODES, self.app.prefs["mode"])
@@ -67,6 +75,13 @@ class MenuScene(Scene):
         if self.app.prefs["flash"]:  # short blink so you can see it works
             self.app.flash.on()
             pygame.time.set_timer(FLASH_TEST_END, 300, 1)
+
+    def toggle_auto_print(self):
+        if not self.app.prefs["auto_print"] and not self.app.prefs["printer_mac"]:
+            self.app.show_toast("Set up a printer first")
+            return
+        self.app.prefs["auto_print"] = not self.app.prefs["auto_print"]
+        self.refresh_labels()
 
     def ask_power_off(self):
         self.confirming = True
@@ -88,7 +103,7 @@ class MenuScene(Scene):
         else:
             if self.back_button.handle_event(event):
                 return
-            for button in self.rows:
+            for button in self.tiles:
                 if button.handle_event(event):
                     return
 
@@ -96,7 +111,7 @@ class MenuScene(Scene):
         screen.fill(settings.BG_COLOR)
         self.back_button.draw(screen)
         screen.blit(self.title, self.title.get_rect(center=(screen.get_width() // 2, 26)))
-        for button in self.rows:
+        for button in self.tiles:
             button.draw(screen)
         if self.confirming:
             area = screen.get_rect()

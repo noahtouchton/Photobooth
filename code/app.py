@@ -5,15 +5,18 @@ import pygame
 import settings
 import storage
 import ui
-from events import BUTTON_PRESSED
+from events import BUTTON_PRESSED, PRINT_DONE
 from hardware.button import ShutterButton
 from hardware.camera import open_camera
 from hardware.flash import FlashRing
+from hardware.printer import PrintService
 from scenes.camera_view import CameraScene
 from scenes.gallery import GalleryScene
 from scenes.menu import MenuScene
+from scenes.printer import PrinterScene
 from scenes.review import ReviewScene
 from scenes.shoot import ShootScene
+from scenes.wifi import WifiScene
 from user_settings import UserSettings
 
 
@@ -24,6 +27,8 @@ class App:
         "review": ReviewScene,
         "menu": MenuScene,
         "gallery": GalleryScene,
+        "wifi": WifiScene,
+        "printer": PrinterScene,
     }
 
     def __init__(self, fullscreen=False, camera="auto", on_pi=False):
@@ -48,6 +53,7 @@ class App:
         self.flash = FlashRing()
         self.flash.off()
         self.button = ShutterButton()
+        self.printer = PrintService(self)
         self.camera = open_camera(camera)
 
         self.scene = None
@@ -73,7 +79,7 @@ class App:
                 self.scene.update(dt)
                 self.toast.update(dt)
                 self.scene.draw(self.screen)
-                self.toast.draw(self.screen)
+                self.toast.draw(self.screen, getattr(self.scene, "toast_bottom", None))
                 pygame.display.flip()
         finally:
             self.shutdown()
@@ -82,11 +88,14 @@ class App:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.running = False
-            elif event.type == pygame.KEYDOWN and event.key in (pygame.K_ESCAPE, pygame.K_q):
+            elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                 self.running = False
-            elif event.type == pygame.KEYDOWN and event.key in (pygame.K_SPACE, pygame.K_RETURN):
-                # keyboard stand-in for the shutter button
+            elif (event.type == pygame.KEYDOWN and event.key in (pygame.K_SPACE, pygame.K_RETURN)
+                    and not getattr(self.scene, "wants_text", False)):
+                # keyboard stand-in for the shutter button (except while typing)
                 pygame.event.post(pygame.event.Event(BUTTON_PRESSED))
+            elif event.type == PRINT_DONE:
+                self.printer.on_done(event)  # any screen: a print can finish anywhere
             else:
                 self.scene.handle_event(event)
 

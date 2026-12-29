@@ -3,5 +3,7 @@ pygame>=2.1
 
 # On the Pi these come from apt, not pip (see README):
 #   picamera2, gpiozero
+# Canon Ivy 2 printing (Bluetooth, Pi only):
+#   ivy2 @ git+https://github.com/dtgreene/ivy2.git
 # On a laptop, for a real webcam instead of the test pattern (optional):
 #   opencv-python

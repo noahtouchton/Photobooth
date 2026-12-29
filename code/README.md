@@ -9,9 +9,11 @@ button on GPIO 17, WS2812 flash ring on GPIO 18, Pi camera (OV5647).
 |---|---|
 | Live view (`scenes/camera_view.py`) | Shutter button takes a photo. **Menu** bottom left, last-photo thumbnail bottom right opens the gallery. |
 | Shoot (`scenes/shoot.py`) | Countdown over the live view (the ring fills as it counts), then the screen goes white and the ring flashes while the photo is saved. Strip mode repeats this 4 times and stacks the frames into one image. Press the shutter again to skip the countdown, **Cancel** to stop. |
-| Review (`scenes/review.py`) | Shows the result. **Keep**, the shutter button, or waiting 10 s goes back. **Delete** removes it. |
-| Menu (`scenes/menu.py`) | Tap a row to change it: mode (single / strip), self-timer (off, 3, 5, 10 s), flash on/off, gallery, power off. Saved to `user_settings.json`. |
-| Gallery (`scenes/gallery.py`) | Tap the left/right third or swipe to browse. **Delete** asks twice. |
+| Review (`scenes/review.py`) | Shows the result. **Keep**, the shutter button, or waiting 10 s goes back. **Delete** removes it, **Print** prints it (automatic with auto-print on). |
+| Menu (`scenes/menu.py`) | 2 x 4 tiles. Tap a setting to change it: mode (single / strip), self-timer (off, 3, 5, 10 s), flash on/off, auto-print on/off. The others open Gallery, Printer, Wi-Fi, or power off. Saved to `user_settings.json`. |
+| Gallery (`scenes/gallery.py`) | Tap the left/right third or swipe to browse. **Print** sends the photo to the printer, **Delete** asks twice. |
+| Wi-Fi (`scenes/wifi.py`) | Nearby networks, strongest first (drag to scroll). Tap one to join; if it needs a password, an on-screen keyboard comes up. |
+| Printer (`scenes/printer.py`) | **Find printer** scans Bluetooth for the Canon Ivy 2 (turn it on first), tap it to pair. **Check** shows battery and paper, **Test print** prints the newest photo, **Forget** unpairs. |
 
 Photos go to `photos/` (full size), with screen-size copies in `photos/.previews/`
 and the single frames of each strip in `photos/.parts/`.
@@ -31,7 +33,7 @@ python main.py              # add --camera fake for the test pattern
 ```
 
 Space or Enter is the shutter button, the mouse is the touch screen, M opens the
-menu, G the gallery, arrow keys browse the gallery, Esc or Q quits. With
+menu, G the gallery, arrow keys browse the gallery, Esc quits. With
 `opencv-python` installed it uses your webcam, otherwise a moving test pattern.
 
 ## Set it up on the Pi
@@ -76,6 +78,27 @@ sudo systemctl enable --now flashd
 Test: `echo -n on | nc -u -w0 127.0.0.1 5005`, then `off`. Brightness is
 capped at 30% in `settings.py` (`RING_BRIGHTNESS`) to stay inside what the
 power bank can supply. Without the helper the app still works, just with no ring.
+
+### Printer (Canon Ivy 2)
+
+The printer is driven by [ivy2](https://github.com/dtgreene/ivy2) (MIT), which
+talks to it over a Bluetooth RFCOMM socket. Install it into the app's venv:
+
+```bash
+.venv/bin/pip install "git+https://github.com/dtgreene/ivy2.git"
+```
+
+Then on the camera: Menu, Printer, Find printer (printer switched on), tap it.
+Pairing turns off Secure Simple Pairing first (`btmgmt ssp off`), as the ivy2
+README says the printer needs. Landscape photos are turned a quarter turn to
+fill the portrait 2 x 3 in paper; strips are printed whole.
+
+### Wi-Fi
+
+The Wi-Fi screen uses NetworkManager (`nmcli`) through `sudo`, so the
+`photobooth` user needs password-free sudo:
+`/etc/sudoers.d/010_photobooth-nopasswd` containing
+`photobooth ALL=(ALL) NOPASSWD: ALL`. Power off needs it too.
 
 ### Start on boot
 

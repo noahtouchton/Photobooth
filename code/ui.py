@@ -110,10 +110,13 @@ class Toast:
     def update(self, dt):
         self.time_left = max(0.0, self.time_left - dt)
 
-    def draw(self, screen):
+    def draw(self, screen, bottom=None):
+        """bottom: y of the message's lower edge (default: above the bottom buttons)."""
         if self.time_left <= 0 or self.surface is None:
             return
-        rect = self.surface.get_rect(midbottom=(screen.get_width() // 2, screen.get_height() - 62))
+        if bottom is None:
+            bottom = screen.get_height() - 62
+        rect = self.surface.get_rect(midbottom=(screen.get_width() // 2, bottom))
         box = rect.inflate(24, 14)
         panel(screen, box, settings.BLACK, alpha=int(200 * min(1.0, self.time_left / 0.4)))
         screen.blit(self.surface, rect)

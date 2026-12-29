@@ -12,6 +12,9 @@ DEFAULTS = {
     "mode": "single",
     "timer": 3,      # seconds; 0 = shoot as soon as the button is pressed
     "flash": True,
+    "auto_print": False,  # print every photo as soon as it is taken
+    "printer_mac": None,  # Bluetooth address of the paired Canon Ivy 2
+    "printer_name": "",
 }
 
 

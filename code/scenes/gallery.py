@@ -28,6 +28,9 @@ class GalleryScene(Scene):
         self.back_button = ui.Button((8, 6, 84, 40), "Back", self.back, size=24)
         self.delete_button = ui.Button((width - 108, 6, 100, 40), "Delete", self.delete,
                                        size=24, color=settings.DANGER)
+        self.print_button = None
+        if app.printer.configured:
+            self.print_button = ui.Button((width // 2 - 50, 6, 100, 40), "Print", self.print_photo, size=24)
         self.empty_text = ui.text("No photos yet", 32, settings.GREY)
         self.load_current()
 
@@ -59,6 +62,10 @@ class GalleryScene(Scene):
         self.app.show_toast("Deleted")
         self.load_current()
 
+    def print_photo(self):
+        if self.photos:
+            self.app.printer.print_photo(self.photos[self.index])
+
     def back(self):
         self.app.change_scene("camera")
 
@@ -74,6 +81,8 @@ class GalleryScene(Scene):
             self.press_pos = event.pos
         elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
             if self.back_button.handle_event(event) or self.delete_button.handle_event(event):
+                return
+            if self.print_button is not None and self.photos and self.print_button.handle_event(event):
                 return
             start = self.press_pos or event.pos
             dx = event.pos[0] - start[0]
@@ -102,5 +111,7 @@ class GalleryScene(Scene):
         self.back_button.draw(screen)
         if self.photos:
             self.delete_button.draw(screen)
+            if self.print_button is not None:
+                self.print_button.draw(screen)
         if self.counter is not None:
             screen.blit(self.counter, self.counter.get_rect(midbottom=(screen.get_width() // 2, screen.get_height() - 8)))

@@ -40,9 +40,22 @@ def _run(*cmd, timeout=30):
     return proc.returncode, (proc.stdout + proc.stderr)
 
 
+def bluetooth_on():
+    """Unblock the radio (Pi OS can boot with Bluetooth soft-blocked by rfkill)
+    and power the adapter on."""
+    for rfkill in Path("/sys/class/rfkill").glob("rfkill*"):
+        try:
+            if (rfkill / "type").read_text().strip() == "bluetooth" and (rfkill / "soft").read_text().strip() == "1":
+                subprocess.run(["sudo", "-n", "tee", str(rfkill / "soft")], input="0", text=True,
+                               capture_output=True, timeout=5)
+        except OSError:
+            pass
+    _run("bluetoothctl", "power", "on")
+
+
 def find_printers():
     """Scan for nearby Ivy printers. Returns [(mac, name)]."""
-    _run("bluetoothctl", "power", "on")
+    bluetooth_on()
     _run("bluetoothctl", "--timeout", str(SCAN_SECONDS), "scan", "on", timeout=SCAN_SECONDS + 10)
     _, out = _run("bluetoothctl", "devices")
     found = []
@@ -88,6 +101,7 @@ def _friendly(exc):
 def _connect(mac):
     from ivy2 import Ivy2Printer
 
+    bluetooth_on()
     printer = Ivy2Printer()
     printer.connect(mac)
     return printer

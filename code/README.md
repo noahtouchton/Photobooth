@@ -37,7 +37,7 @@ menu, G the gallery, arrow keys browse the gallery, Esc or Q quits. With
 ## Set it up on the Pi
 
 Do the display, touch and camera steps in the assembly guide (section E) first.
-Then, logged in as `pi` (change `/home/pi` below and in `deploy/` if your user
+Then, logged in as `photobooth` (change `/home/photobooth` in `deploy/` if your user
 name is different):
 
 ```bash

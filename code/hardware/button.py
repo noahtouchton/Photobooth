@@ -1,4 +1,4 @@
-"""The physical shutter button on GPIO 17.
+"""The physical shutter button on GPIO 26 (pin 37).
 
 gpiozero calls when_pressed on its own thread, so the callback only posts a
 BUTTON_PRESSED event; the main loop does the rest. On a computer without GPIO

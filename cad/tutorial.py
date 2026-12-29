@@ -2,9 +2,10 @@
 
 Content only. guide.py lays it out. Each section is (title, intro, blocks), where a
 block is ("steps", [str]), ("table", head, rows, widths_in_fractions), ("note", str)
-or ("bullets", [str]). Wiring sources: design brief section 3 (button on GPIO 17,
-flash ring data on GPIO 18, 5 V and GND from the shim) and the display vendor's
-MPI3508-show driver (ads7846 touch, cs=1, penirq=25), checked 2026-12-06.
+or ("bullets", [str]). Wiring (2026-12-29): the display plugs straight onto
+the Pi and covers pins 1-26, so the button and flash ring use free pins 27-40 and the
+5 V pins, soldered to the back of the header. Display touch uses the vendor's
+MPI3508-show driver (ads7846, cs=1, penirq=25), checked 2026-12-06.
 """
 import params as p
 
@@ -18,9 +19,9 @@ PRINT_PLATES = [
      "Frame: Pi standoffs down, cradle rails up. Clamp: long flat face down. NORMAL (grid) supports in black PETG, "
      "not tree. Brim on the frame."),
     ("3  Lens and display parts", "PETG black",
-     "stl/lens-insert_PETG_black, stl/ring-carrier_PETG_black, stl/display-clips_PETG_black",
-     "Lens insert front rim down, supports under the flange. Ring carrier camera posts up, supports under the "
-     "disc. Clips flat."),
+     "stl/lens-insert_PETG_black, stl/ring-carrier_PETG_black, stl/pi-riser_PETG_black, stl/display-clips_PETG_black",
+     "Lens insert front rim down, supports under the flange. Ring carrier flat camera face down, no supports. "
+     "Pi riser flat back down, pads up, no supports. Clips flat."),
     ("4  Small trim", "PLA galaxy black / PLA galaxy green / PETG white",
      "stl/display-bezel_PLA_galaxy-black, stl/access-door_PLA_galaxy-green, stl/stripe-inlay_PLA_galaxy-green, "
      "stl/diffuser_PETG_white",
@@ -28,39 +29,30 @@ PRINT_PLATES = [
      "down. Stripe and diffuser flat (diffuser 0.8 mm, 100% infill)."),
     ("5  Screen shell", "PETG black", "stl/screen-shell_PETG_black",
      "Screen face down. No supports. Print only after the test pieces fit."),
-    ("6  Back shell", "PETG black", "stl/back-shell_PETG_black",
-     "Back face down. No supports."),
+    ("6  Back shell", "PETG black",
+     "coupons/coupon-button-hole_PETG and coupons/coupon-charge-port_PETG first, then stl/back-shell_PETG_black",
+     "Test pieces: try the bought button and panel USB-C in them. Then the shell, back face down, no supports."),
     ("7  Soft parts", "TPU 95A black",
      "stl/bumper-left-bottom, bumper-left-top, bumper-right-bottom, bumper-right-top (all _TPU95A_black), "
      "stl/grip-panel_TPU95A_black",
      "Bumpers on end, corner axis vertical, one lip flat on the plate. The top lip overhangs 13.5 mm: support it, ideally with PLA or support filament from the second nozzle. Grip panel flat, no supports. Slow (about 30 mm/s), dry filament."),
 ]
 
-DISPLAY_WIRES = [
-    ("1", "3.3 V", "3V3", "touch controller power"),
-    ("2", "5 V", "5V", "display power"),
-    ("6", "GND", "GND", "ground"),
-    ("19", "TP_SI (touch data in)", "GPIO 10 (MOSI)", "SPI"),
-    ("21", "TP_SO (touch data out)", "GPIO 9 (MISO)", "SPI"),
-    ("22", "TP_IRQ (touch pressed)", "GPIO 25", "driver: penirq=25"),
-    ("23", "TP_SCK (touch clock)", "GPIO 11 (SCLK)", "SPI"),
-    ("26", "TP_CS (touch select)", "GPIO 7 (CE1)", "driver: cs=1"),
-]
-
+# solder to the pin tails on the back (underside) of the Pi's 40-pin header
 OTHER_WIRES = [
-    ("Shutter button", "switch NO (normally open)", "GPIO 17", "read with the internal pull-up; pressed = low"),
-    ("Shutter button", "switch C (common)", "GND", ""),
-    ("Shutter button", "LED +", "5V", "only if the button's LED is rated 5 V (see note)"),
-    ("Shutter button", "LED -", "GND", ""),
-    ("Flash ring", "DIN (data in)", "GPIO 18", "the pigtail on the IN side of the ring"),
-    ("Flash ring", "5V / VCC", "5V", "never from a 3.3 V or logic pin"),
-    ("Flash ring", "GND", "GND", ""),
+    ("Flash ring", "DIN (data in, green)", "pin 32 (GPIO 12)", "the ring's IN pads, not OUT"),
+    ("Flash ring", "5V (red)", "pin 2 (5 V)", "under the display socket: solder on the back"),
+    ("Flash ring", "GND (black)", "pin 30 (GND)", ""),
+    ("Shutter button", "switch NO (normally open)", "pin 37 (GPIO 26)", "read with the internal pull-up; pressed = low"),
+    ("Shutter button", "switch C (common)", "pin 39 (GND)", ""),
+    ("Shutter button", "LED +", "pin 4 (5 V)", "only if the button's LED is rated 5 V (see note)"),
+    ("Shutter button", "LED -", "pin 34 (GND)", ""),
 ]
 
 CABLES = [
-    ("Camera", "CSI ribbon", "camera board to the Pi CAMERA socket (between HDMI and the audio jack)"),
-    ("Display picture", "HDMI ribbon", "display HDMI socket (bottom edge) to the Pi HDMI socket (top edge)"),
-    ("Pi power", "USB-A to micro-USB", "bank USB-A port to the Pi micro-USB power socket"),
+    ("Camera", "Camera Module 3 ribbon", "camera board to the Pi CAMERA socket (between HDMI and the audio jack)"),
+    ("Display picture", "U-turn HDMI adapter", "display HDMI socket to the Pi HDMI socket, same edge of the stack"),
+    ("Pi power", "USB-A to right-angle micro-USB", "bank USB-A port to the Pi micro-USB power socket"),
     ("Charging", "panel USB-C lead", "back-face charge port to the bank's USB-C port"),
 ]
 
@@ -71,7 +63,7 @@ SECTIONS = [
             "Filament: black PETG (about 500 g on the roll), a little white PETG, galaxy black PLA, galaxy green PLA, "
             "black TPU 95A.",
             "Tools: soldering iron with an insert tip, small Phillips and hex drivers, needle-nose pliers, tweezers, "
-            "flush cutters, wire strippers, a 2 mm flat screwdriver for the shim terminals, a multimeter if you have one.",
+            "flush cutters, wire strippers, solder, heat-shrink, a multimeter if you have one.",
             "A computer with Raspberry Pi Imager, a microSD card (16 GB or more) and a spare HDMI monitor or the "
             "display itself for the bench test.",
             f"Case size when built: {p.W:.1f} wide x {p.H:.0f} tall x {p.D:.1f} deep mm, plus a "
@@ -100,6 +92,12 @@ SECTIONS = [
             "Display coupon: put the display bezel in, then the display. The lit area should be centred in the window. "
             "Note any offset in mm.",
             "Lens coupon: push the lens insert in from the outside. It should seat without force and sit centred.",
+            "Ring carrier: it is small, so it is its own test piece. Screw the Camera Module 3 on (4 x M2) and drop the "
+            "flash ring into the collar before fitting it to anything.",
+            "Pi riser: screw it to the frame, then hold the Pi + display stack on the pads. The pads should meet the "
+            "Pi's four holes.",
+            "Button and charge-port coupons: the button should go through and its nut tighten; the USB-C body should "
+            "go in and its ear holes line up.",
             "Hinge coupon: cut 80 mm of 1.75 mm filament, put both feet in their pockets, slide the filament through "
             "and snap it up into the groove. Feet should swing down to 90 degrees and stay folded when put away.",
             "If anything does not fit, stop and adjust the model before printing the shells.",
@@ -132,44 +130,43 @@ SECTIONS = [
         ]),
         ("note", "Always unplug power before connecting or moving any wire."),
     ]),
-    ("F. Wiring", "All field wiring lands on the screw-terminal shim, which plugs onto the Pi's 40-pin header. Its "
-     "terminals are labelled with GPIO names. Use 22 AWG stranded wire, strip 5 mm, twist and tin the end (or crimp "
-     "a ferrule), push it into the terminal and tighten. Tug each wire to check it is held.", [
-        ("table", ["Display pin", "Signal", "Shim terminal", "Notes"],
-         [list(r) for r in DISPLAY_WIRES], [0.14, 0.30, 0.26, 0.30]),
-        ("note", "Display jumpers: 8 male Dupont jumpers. The male end goes into the display's 26-pin socket (the one "
-         "that would normally plug onto the Pi), the stripped end into the shim. That socket is numbered like the "
-         "Pi header: pin 1 is the square pad, odd pins on one row, even pins on the other, pin 2 in the corner next "
-         "to pin 1. If the display's own printed labels disagree with this table, follow the labels. The display "
-         "picture itself comes over HDMI, so the screen works even if a touch wire is wrong."),
-        ("table", ["Part", "Wire", "Shim terminal", "Notes"],
-         [list(r) for r in OTHER_WIRES], [0.17, 0.27, 0.18, 0.38]),
+    ("F. Wiring", "The display plugs straight onto the Pi's 40-pin header and covers pins 1 to 26, so the button "
+     "and flash ring are soldered to the pin tails on the BACK of the Pi, where every pin can be reached. Strip 3 mm, "
+     "tin the wire, hold it against the pin tail and touch the iron to both. Heat-shrink each joint.", [
+        ("note", "From the back of the Pi the header is mirrored. Pin 1 has the square pad, at the end next to the "
+         "microSD slot. Odd pins are the row nearer the middle of the board, even pins the row on the edge. Count "
+         "from pin 1 in twos along each row. Check each pin with a multimeter before you solder if you can."),
+        ("table", ["Part", "Wire", "Pi pin", "Notes"],
+         [list(r) for r in OTHER_WIRES], [0.17, 0.27, 0.2, 0.36]),
         ("note", "Shutter button LED: check the voltage printed on the button or its listing. A 5 V LED goes straight "
-         "to 5V. A 12 V LED will be dim or dark on 5 V. A bare 3 V LED needs a 100 ohm resistor in series."),
+         "to 5V. A 12 V LED will be dim or dark on 5 V. A bare 3 V LED needs a 100 ohm resistor in series. "
+         "Crimp spade terminals on the button end so the back shell can come off."),
         ("table", ["Link", "Cable", "From / to"], [list(r) for r in CABLES], [0.18, 0.22, 0.60]),
         ("steps", [
-            "CSI ribbon at the Pi: lift the socket's latch, slide the ribbon in with its blue stiffener facing the "
-            "USB and Ethernet ports, press the latch down. At the camera board the metal contacts face the board.",
-            "Several wires share 5V and GND. Use a different shim terminal for each where you can. If two wires must "
-            "share one terminal, twist them together before tightening.",
-            "Flash ring power: 16 LEDs at full white draw about 1 A from the Pi's 5 V. Keep software brightness at "
-            "about 30% to stay inside what the bank and the Pi's power path can supply.",
+            "Order: solder the ring and button wires to the Pi first, then plug the camera ribbon into the Pi, then "
+            "plug the display onto the header. The camera socket is covered once the display is on.",
+            "Camera ribbon at the Pi: lift the socket's latch, slide the ribbon in with its blue stiffener facing the "
+            "USB and Ethernet ports, press the latch down. Route it over the top edge of the Pi to the camera.",
+            "Flash ring power: 8 LEDs at full white draw about 0.5 A from the Pi's 5 V. The software keeps brightness "
+            "at 30%.",
             "Label both ends of each wire with tape. It helps when the case is closed around them.",
         ]),
     ]),
     ("G. Bench test", "Power the Pi from the bank with the USB-A to micro-USB lead, everything still on the table.", [
         ("steps", [
-            "Display: the desktop shows on the 3.5 in screen.",
+            "Display: the desktop shows on the 3.5 in screen. It is mounted upside down, so run "
+            "<font face='Courier'>cd LCD-show</font> then <font face='Courier'>sudo ./rotate.sh 180</font> (the Pi reboots).",
             "Touch: tap an icon. If the pointer goes to the wrong place, check the TP_ wires, then run the vendor's "
             "rotate script (<font face='Courier'>cd LCD-show</font>, <font face='Courier'>sudo ./rotate.sh 90</font>, "
             "try 0, 90, 180 or 270) until the picture and touch match the way the display is mounted.",
-            "Camera: <font face='Courier'>libcamera-hello -t 5000</font> shows a 5 second preview "
-            "(<font face='Courier'>rpicam-hello</font> on newer releases).",
-            "Button: <font face='Courier'>pinctrl get 17</font> (or <font face='Courier'>raspi-gpio get 17</font>) "
+            "Camera: <font face='Courier'>rpicam-hello -t 5000</font> shows a 5 second preview "
+            "(<font face='Courier'>libcamera-hello</font> on older releases). Camera Module 3 needs Bullseye or "
+            "newer. Point it at something near and far: the picture should sharpen as it refocuses.",
+            "Button: <font face='Courier'>pinctrl get 26</font> (or <font face='Courier'>raspi-gpio get 26</font>) "
             "reads hi, and lo while the button is held, once the pull-up is set in your program or with "
-            "<font face='Courier'>pinctrl set 17 ip pu</font>.",
-            "Flash ring: run a short WS2812 test on GPIO 18 (for example the rpi_ws281x or Adafruit NeoPixel "
-            "example, 16 LEDs, brightness 0.3). Run it with sudo.",
+            "<font face='Courier'>pinctrl set 26 ip pu</font>.",
+            "Flash ring: <font face='Courier'>sudo python3 tools/flashd.py</font> from the code folder, then "
+            "<font face='Courier'>echo -n on | nc -u -w0 127.0.0.1 5005</font> (8 LEDs on GPIO 12).",
             "Charging: plug a USB-C charger into the panel port and check the bank's charge LEDs light.",
             "Fix anything that fails now. Then shut down and unplug the micro-USB lead.",
         ]),
@@ -177,19 +174,17 @@ SECTIONS = [
     ("H. Assemble", "Follow Steps 1 to 10 earlier in this guide (the pictures show each one). The wiring above goes "
      "in at these points.", [
         ("steps", [
-            "Steps 1 to 3: inserts, lens module, lens into the screen shell. The flash ring pigtail points to the top.",
-            "Step 4: display into the bezel, header edge toward the top of the camera. Plug the 8 jumpers and the "
-            "HDMI ribbon into the display now, while you can see both. The small board on the HDMI plug points "
-            "back, away from the screen.",
+            "Steps 1 to 3: inserts, lens module, lens into the screen shell. The ring's solder pads and the "
+            "carrier's wire slot point toward the display.",
+            "Step 4: wire the Pi (section F), plug the camera ribbon in, plug the display onto the Pi and fit the "
+            "U-turn HDMI adapter. Then lay the stack in the bezel, glass down, header edge toward the bottom.",
             "Step 5: tilt feet.",
-            "Step 6: bank, clamp, Pi and shim on the frame. Leave the bank's USB-A lead plugged into the bank.",
-            "Step 7: plug the CSI ribbon into the Pi, then lower the frame (Pi side toward the display). Before the "
-            "frame screws go in, land the 8 display jumpers and the 3 flash ring wires on the shim, and plug the "
-            "HDMI ribbon into the Pi. Fold the extra HDMI ribbon flat behind the display. Then screw the frame down "
-            "and plug the micro-USB lead into the Pi.",
+            "Step 6: bank, clamp and Pi riser on the frame. Leave the bank's USB-A lead plugged into the bank.",
+            "Step 7: plug the right-angle micro-USB into the Pi, lower the frame onto the posts (riser pads behind "
+            "the Pi) and screw it down.",
             "Step 8: button and panel USB-C into the back shell.",
-            "Step 9: land the 4 button wires on the shim, plug the panel USB-C lead into the bank's USB-C port, "
-            "then close the case. If the shells do not meet, a wire is caught: open it and look.",
+            "Step 9: push the button wires onto the button's terminals, plug the panel USB-C lead into the bank's "
+            "USB-C port, then close the case. If the shells do not meet, a wire is caught: open it and look.",
             "Step 10: bumpers, microSD card through the access door, door screws.",
         ]),
     ]),
@@ -205,8 +200,8 @@ SECTIONS = [
     ]),
     ("Troubleshooting", "", [
         ("table", ["Problem", "Check"], [
-            ["Screen black", "HDMI ribbon seated at both ends; 5V and GND jumpers; the driver script ran and rebooted."],
-            ["Screen works, touch does not", "TP_ jumpers (pins 19, 21, 22, 23, 26) and 3.3 V on pin 1; SPI on."],
+            ["Screen black", "U-turn HDMI adapter seated at both ends; display fully on the header; the driver script ran and rebooted."],
+            ["Screen works, touch does not", "display fully seated on pins 1-26; SPI on; MPI3508-show installed."],
             ["Touch is mirrored or rotated", "rotate.sh in the LCD-show folder, then re-test."],
             ["No camera", "CSI ribbon direction at both ends; latch fully closed; camera enabled."],
             ["Button does nothing", "NO and C wires on GPIO 17 and GND; pull-up set in software."],

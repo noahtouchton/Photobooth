@@ -20,11 +20,11 @@ ACCENT = (255, 190, 60)
 DANGER = (220, 70, 70)
 
 # --- Hardware --------------------------------------------------------------
-BUTTON_PIN = 17            # shutter button, other leg to GND (internal pull-up)
+BUTTON_PIN = 26            # shutter button, pin 37; other leg to GND pin 39 (internal pull-up)
 BUTTON_BOUNCE = 0.05       # seconds
 
-RING_LED_COUNT = 16        # WS2812 flash ring on GPIO 18, driven by tools/flashd.py
-RING_BRIGHTNESS = 0.3      # keep at or below 0.3: 16 LEDs at full white draw ~1 A
+RING_LED_COUNT = 8         # 8-LED WS2812 ring on GPIO 12 (pin 32), driven by tools/flashd.py
+RING_BRIGHTNESS = 0.3      # 8 LEDs at full white draw ~0.5 A from the Pi 5 V pin
 FLASHD_ADDRESS = ("127.0.0.1", 5005)
 
 # Camera: the live preview is small and fast, the saved photo is full size.

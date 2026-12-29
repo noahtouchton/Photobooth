@@ -21,6 +21,8 @@ PLACEHOLDER = {
                      "into the socket. Confirm plugged in",
     "active_off_x": "left/right margins given as 0.1 in each do not add up to the 85.5 mm board, kept centred",
     "usb_c_overmold": "panel lead plug at the bank end not measured",
+    "stack_dz": "Pi assumed centred under the display when stacked",
+    "hdmi_link_h": "U-turn HDMI adapter height above the board edges not measured",
 }
 
 # ---------------------------------------------------------------- shell basics
@@ -61,8 +63,9 @@ screen_h = 51.5
 active_off_x, active_off_z = 0.0, 0.0
 bez_win_h = screen_h - 2 * 0.4                       # window overlaps the screen 0.4 mm top and bottom
 disp_overhang_hdmi = disp_w - pi_w
-# The display is NOT stacked on the Pi. It mounts in the bezel on its own and is
-# wired to the shim with 8 jumpers plus an HDMI cable (design update 2026-11-11).
+# 2026-12-29: the display is stacked straight on the Pi (the picture only works that way),
+# see "Pi stack" below. The shim and jumper layout is gone. pi_shim_h and the HDMI/jumper
+# values below only set where the already-printed frame sits, so they stay.
 pi_shim_h = 24.5                 # measured
 # HDMI: chenyang FPC ribbon, Type A male both ends, 90 deg UP, 0.2 m (measured 2026-12-06).
 # Each end is a plug on a small adapter board ("flag") 16.5 wide x 14.7 deep, square to
@@ -76,15 +79,27 @@ disp_hdr_x0 = (disp_l - disp_hdr_len) / 2
 disp_hdmi_x = 32.0               # confirmed
 shim_overhang = 1.2              # measured
 
-# ---------------------------------------------------------------- camera OV5647
-cam_w, cam_h, cam_pcb_t = 25.0, 24.0, 1.6
-cam_hole_dx, cam_hole_dz = 17.5, 17.5   # measured, 2.2 mm holes (M2)
-cam_lens_d, cam_lens_h = 12.5, 14.5     # measured
-ins_m2_od, ins_m2_len = 3.2, 3.0        # M2 heat-set inserts for the camera
-cam_post_r, cam_screw_pilot = 3.0, ins_m2_od - 0.4
+# ---------------------------------------------------------------- camera: Raspberry Pi Camera Module 3
+# 2026-12-29, replaces the OV5647 (its holes never matched). Official drawing RP-008153:
+# board 25 x 23.862 x 1.12, M2 holes (2.2) on a 21 x 12.5 rectangle, lens 14.4 from the
+# edge whose holes are 2.0 in. Mounted with the ribbon edge toward +x (toward the Pi).
+# u runs along x from the lens axis, v along z.
+cam_pcb_t = 1.12
+cam_u0, cam_u1 = -14.4, 23.862 - 14.4      # board edges, ribbon edge at u1
+cam_v = 12.5                                # half the 25 mm side
+cam_holes = [(u, v) for u in (-12.4, 0.1) for v in (-10.5, 10.5)]
+cam_house, cam_house_h = 10.8, 3.875        # square sensor housing: side, board front to its face
+cam_lens_r, cam_lens_h = 3.5, 6.98          # lens barrel (keep-out radius), board front to lens front
+cam_conn_w, cam_conn_l, cam_conn_t = 19.61, 5.71, 3.2   # ribbon connector on the back, at the ribbon edge
+ins_m2_od, ins_m2_len = 3.2, 3.0            # M2 heat-set inserts for the camera
+cam_screw_pilot = ins_m2_od - 0.4
 
 # ---------------------------------------------------------------- flash ring
-ring_od, ring_id, ring_t = 35.0, 23.0, 3.2   # measured, pigtail exits radially at the rim
+# ring_* describe the lens insert's ring pocket, which is printed and stays. The ring
+# actually bought (8 x WS2812, measured 2026-12-29) is fring_*; the ring carrier centres it.
+ring_od, ring_id, ring_t = 35.0, 23.0, 3.2
+fring_od, fring_id, fring_t = 26.80, 12.08, 2.4   # thickness = PCB + LEDs
+fring_wires = 5.97               # measured, the three wires side by side
 diffuser_t, diffuser_gap = 0.8, 1.0    # thin, printed in white PETG so the LEDs shine through
 lens_rim_proud = 2.0             # bezel rim ahead of the lens front (brief: >= 2)
 
@@ -160,17 +175,36 @@ disp_x0, disp_x1 = disp_cx - disp_l / 2, disp_cx + disp_l / 2
 # and centred on the rear face when those two allow it
 disp_z0 = max(pi_z1 + 7.0 - disp_w, wall + hdmi_plug_len + 2.5, H / 2 - disp_w / 2)
 disp_z1 = disp_z0 + disp_w
-pi_holes = [(pi_x1 - pi_hole_edge - dx, pi_z0 + pi_hole_edge + dz)
+pi_holes = [(pi_x1 - pi_hole_edge - dx, pi_z0 + pi_hole_edge + dz)   # = the frame's standoffs
             for dx in (0, pi_hole_dx) for dz in (0, pi_hole_dz)]
+
+# --- Pi stack (2026-12-29): display plugged straight onto the Pi GPIO
+# The display turns 180 degrees in the bezel (header edge down, HDMI edge up) so it lies
+# over the Pi as the vendor intends. Rotate picture and touch 180 degrees in software.
+# The frame keeps its geometry; a new pi-riser bolts to its standoffs and backs up the Pi.
+stack_t = 25.28                    # measured, display glass face to Pi PCB underside
+stack_dz = 0.0
+y_pi2_bot = y_glass + stack_t      # stacked Pi underside (pin tails and solder behind this)
+y_pi2_top = y_pi2_bot - pi_pcb_t   # component side, toward the display
+pi2_z0 = (disp_z0 + disp_z1) / 2 - pi_w / 2 + stack_dz
+pi2_z1 = pi2_z0 + pi_w
+pi2_holes = [(x, pi2_z0 + pi_hole_edge + dz) for x in sorted({x for x, _ in pi_holes}) for dz in (0, pi_hole_dz)]
+gpio_pin1_x = pi_x1 - 8.37         # pin 1 end of the 40-pin header (SD end)
+riser_t = 3.0
+y_riser0 = y_pi_bot - riser_t      # riser front face; its back face sits on the frame standoffs
+riser_gap = 0.4                    # riser pads stop short of the Pi underside
+hdmi_link_h = 14.0                 # U-turn HDMI adapter above the top edges
+musb_ra_h = 12.0                   # right-angle micro-USB plug above the Pi edge
 
 # --- lens / flash insert depth stack (front)
 y_ring0 = D - 0.5                                  # ring back face, carrier disc front
 y_dif0 = y_ring0 + ring_t + diffuser_gap
 y_lens_tip = y_dif0 + diffuser_t                   # lens front = diffuser front
 y_turret = y_lens_tip + lens_rim_proud             # bezel rim front
-y_cam_pcb = y_lens_tip - cam_lens_h                # camera PCB lens-side face
-baffle_od = ring_id - 0.8
-baffle_id = baffle_od - 2.4
+# camera board front face = ring carrier plate rear face, far enough behind the wall that
+# the M2 inserts stay in the plate (the bottom pair sits 16.3 mm off the lens axis)
+y_cam_pcb = D - wall - ins_m2_len - 0.4
+dif_id = fring_id + 0.5                            # diffuser hole, clears the lens view cone
 
 # --- display bezel
 bez_pocket = 0.3

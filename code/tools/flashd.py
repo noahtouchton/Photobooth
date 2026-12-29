@@ -1,4 +1,4 @@
-"""Flash ring helper. Runs as root (WS2812 on GPIO 18 needs it) and listens for
+"""Flash ring helper. Runs as root (WS2812 on GPIO 12 needs it) and listens for
 one-line UDP commands from the app on 127.0.0.1:5005:
 
     on            all LEDs white
@@ -19,7 +19,7 @@ import settings  # noqa: E402
 
 from rpi_ws281x import Color, PixelStrip  # noqa: E402
 
-LED_PIN = 18
+LED_PIN = 12                    # pin 32; the display covers pins 1-26 (2026-12-29)
 LED_FREQ_HZ = 800000
 LED_DMA = 10
 

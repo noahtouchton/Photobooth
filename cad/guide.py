@@ -111,6 +111,8 @@ CATALOGUE = [
      "Inner plate. Bank cradle on one side, Raspberry Pi standoffs on the other."),
     ("bank-clamp", ["bank-clamp"], 1, (0.6, 1.0, 0.9),
      "Top rail that screws to the frame and holds the power bank in its cradle."),
+    ("pi-riser", ["pi-riser"], 1, (0.6, -1.0, 0.7),
+     "Screws to the frame's Pi standoffs. Its four pads back up the Pi, which plugs straight onto the display."),
     ("display-bezel", ["display-bezel"], 1, SCREEN_SIDE,
      "Screen surround. Its nose pokes through the screen shell; the display sits in its pocket."),
     ("display-clips", ["display-clips"], 1, (0.6, 1.0, 0.7),
@@ -118,7 +120,7 @@ CATALOGUE = [
     ("lens-insert", ["lens-insert"], 1, SCREEN_SIDE,
      "Lens bezel. Holds the flash ring and diffuser, and clamps through the shell wall."),
     ("ring-carrier", ["ring-carrier"], 1, (0.6, 1.0, 0.7),
-     "Behind the lens insert. Carries the camera board on four posts and baffles the flash."),
+     "Behind the lens insert. Centres the flash ring and carries the Camera Module 3 on four M2 inserts."),
     ("diffuser", ["diffuser"], 1, SCREEN_SIDE,
      "Thin white ring in front of the flash LEDs."),
     ("access-door", ["access-door"], 1, SCREEN_SIDE,
@@ -137,16 +139,16 @@ CATALOGUE = [
 
 PURCHASED = [
     ("Raspberry Pi 3B+", "with microSD card"),
-    ("Pi shim", "plugs onto the Pi GPIO; screen wiring comes off its terminals"),
+
     ("3.5 in HDMI display (MPI3508)", "85.5 x 60.6 mm board"),
-    ("OV5647 camera board + CSI ribbon", "25 x 24 mm"),
-    ("35 mm LED flash ring", "pigtail leaves the rim"),
+    ("Raspberry Pi Camera Module 3 + its ribbon", "standard lens, 25 x 23.9 mm"),
+    ("8-LED WS2812 flash ring", "26.8 mm across, 12.1 mm hole"),
     ("Anker 10,000 mAh power bank", "145.5 x 68.6 x 16.5 mm"),
-    ("USB-A to micro-USB cable, 1 ft", "bank to Pi power"),
+    ("USB-A to right-angle micro-USB cable, 1 ft", "bank to Pi power; cable leaves the plug toward the back"),
     ("Panel-mount USB-C extension", "charge port to bank USB-C"),
     ("16 mm shutter button", "top of the back shell"),
-    ("HDMI ribbon cable", "chenyang FPC, HDMI Type A male both ends, 90 deg UP, 0.2 m"),
-    ("8 male Dupont jumpers, 22 AWG", "shim terminals to display header (see the wiring table)"),
+    ("U-turn HDMI adapter", "joins the Pi and display HDMI sockets on the stacked edge"),
+    ("Hookup wire + spade terminals", "button wires, soldered to the back of the Pi header"),
     ("80 mm of 1.75 mm filament", "pin for the tilt feet"),
 ]
 
@@ -156,10 +158,10 @@ SCREWS = [
     ("M3 x 8", 2, "bank clamp to frame", "frame bosses"),
     ("M3 x 6", 2, "access door", "screen shell"),
     ("M3 + nut", 2, "panel USB-C through its ears", "none (nuts inside)"),
-    ("M2.5 x 6", 4, "Raspberry Pi to frame standoffs", "frame standoffs"),
+    ("M2.5 x 6", 4, "Pi riser to the frame's Pi standoffs", "frame standoffs"),
     ("M2.5 x 8", 4, "display bezel ears + display clips", "screen shell bosses"),
     ("M2.5 x 6", 2, "ring carrier to lens insert", "lens insert lobes"),
-    ("M2 x 5", 4, "camera board to ring carrier", "ring carrier posts"),
+    ("M2 x 5", 4, "camera board to ring carrier", "ring carrier plate"),
 ]
 
 INSERTS = [
@@ -170,7 +172,7 @@ INSERTS = [
     ("M2.5", len(p.pi_holes), "frame", "Pi standoffs"),
     ("M2.5", len(p.bez_ears), "screen-shell", "display bezel bosses"),
     ("M2.5", 2, "lens-insert", "two lobes on the back"),
-    ("M2", 4, "ring-carrier", "camera posts"),
+    ("M2", 4, "ring-carrier", "camera holes, from the camera side"),
 ]
 
 
@@ -194,6 +196,9 @@ def display_parts(explode, new=True):
     return [
         (part("display-bezel"), c, L(dy=-0 * k)),
         (comp("display"), COMP_NEW if new else COMP, L(dy=14 * k)),
+        (comp("pi-board"), COMP_NEW if new else COMP, L(dy=14 * k)),
+        (comp("pi-ports"), COMP_NEW if new else COMP, L(dy=14 * k)),
+        (comp("display-socket"), COMP_NEW if new else COMP, L(dy=14 * k)),
         (part("display-clips"), c, L(dy=28 * k)),
     ]
 
@@ -206,8 +211,7 @@ def frame_parts(explode, new=True):
         (part("frame"), c, None),
         (comp("bank"), cc, L(dy=22 * k)),
         (part("bank-clamp"), c, L(dy=22 * k, dz=22 * k)),
-        (comp("pi-stack"), cc, L(dy=-22 * k)),
-        (comp("shim-terminals"), cc, L(dy=-22 * k)),
+        (part("pi-riser"), c, L(dy=-22 * k)),
     ]
 
 
@@ -248,9 +252,8 @@ def render_all():
     shot(frame_parts(1.0), IMG / "step-6.png", (0.7, 1.0, 0.8), dist=1.55)
     # 7 frame assembly drops into the screen shell
     shot([ss] + lens_parts(0.0, new=False) + display_parts(0.0, new=False) + feet(new=False) +
-         frame_parts(0.0) + [(comp("hdmi-plug-pi"), COMP_NEW, None), (comp("hdmi-plug-display"), COMP_NEW, None),
-                             (comp("micro-usb-plug"), COMP_NEW, None), (comp("usb-a-plug"), COMP_NEW, None),
-                             (comp("display-header-jumpers"), COMP_NEW, None)],
+         frame_parts(0.0) + [(comp("hdmi-link"), COMP_NEW, None), (comp("micro-usb-plug"), COMP_NEW, None),
+                             (comp("micro-usb-cable"), COMP_NEW, None), (comp("usb-a-plug"), COMP_NEW, None)],
          IMG / "step-7.png", INSIDE_SCREEN, dist=1.45)
     # 8 back shell: button, charge port, trim
     shot([(part("back-shell"), OLD, None), (comp("button"), COMP_NEW, None), (comp("usbc-panel"), COMP_NEW, None),
@@ -292,29 +295,30 @@ STEPS = [
         "Press every insert in with a soldering iron at about 230 C (PETG). Let each one cool before moving on.",
         "Screen shell: 4 x M3 in the frame posts, 2 x M3 for the access door, 4 x M2.5 in the display bezel bosses.",
         "Back shell: 8 x M3 in the closure bosses.",
-        "Frame: 2 x M3 for the bank clamp, 4 x M2.5 in the Pi standoffs (from the Pi side).",
-        "Lens insert: 2 x M2.5 in the lobes on its back. Ring carrier: 4 x M2 in the camera posts.",
+        "Frame: 2 x M3 for the bank clamp, 4 x M2.5 in the Pi standoffs (from the Pi side). The Pi riser screws to these.",
+        "Lens insert: 2 x M2.5 in the lobes on its back. Ring carrier: 4 x M2 in the flat camera face of the plate.",
         "Check each insert sits flush or slightly below the surface. A proud insert stops parts seating.",
     ], "If an insert spins or a boss cracks, write down which one. The pilot holes are a first guess."),
     ("Build the lens module", ["step-2.png"], [
-        "Screw the camera board to the four ring-carrier posts with M2 x 5 screws, lens pointing through the bore.",
-        "From the back of the lens insert, drop in the diffuser first, then the flash ring, LEDs facing out.",
-        "Turn the ring so its wire is at the top, where the insert and the carrier are notched.",
-        "Feed the camera's CSI ribbon out of the back. Leave the ribbon unplugged at the Pi end for now.",
+        "Lay the Camera Module 3 face down on the flat back of the ring carrier, lens through the square hole, ribbon edge toward the slot side. Screw it on with 4 x M2 x 5.",
+        "Drop the flash ring into the collar on the front, LEDs facing out, solder pads turned toward the slot. Feed its three wires back through the slot.",
+        "Lay the diffuser on the collar, over the ring.",
+        "Leave the camera ribbon and the ring wires loose for now.",
     ], "Orange = parts in this step. Blue = purchased parts. Grey = already fitted."),
     ("Fit the lens module to the screen shell", ["step-3.png"], [
         "Push the lens insert into the round hole in the screen shell from the outside. Its flange sits on the face.",
-        "From the inside, put the ring carrier on behind it. The clamp bar spans the two lobes.",
-        "Screw through the carrier's clamp bar into the lens insert lobes with 2 x M2.5 x 6. The shell wall is clamped between them.",
-        "Check the lens sits centred in the window and the ring wire is not pinched.",
+        "From the inside, push the ring carrier's collar into the lens insert, slot toward the display. The plate spans the two lobes.",
+        "Screw through the plate into the lens insert lobes with 2 x M2.5 x 6. The shell wall is clamped between them.",
+        "Check the lens sits centred in the window and the ring wires are not pinched.",
     ], None),
     ("Fit the display", ["step-4.png"], [
         "From the inside of the screen shell, drop the display bezel in so its nose comes out through the opening.",
         "Its four ears sit on the four screw bosses.",
-        "Lay the display in the bezel pocket, glass down, with the pin header edge toward the top of the camera.",
+        "Get the Pi and display ready on the bench first (tutorial section F): wires soldered to the back of the Pi header, camera ribbon in the Pi, display plugged onto the Pi, U-turn HDMI adapter fitted.",
+        "Lay the display, with the Pi on its back, in the bezel pocket, glass down, header edge toward the BOTTOM of the camera.",
         "Put a clip over each ear and screw down with 4 x M2.5 x 8 through clip and ear into the boss.",
         "Turn the shell over and check the lit area is centred in the window.",
-    ], "The clips press 0.5 to 3 mm in from the board edge. Check nothing on the back of the display is in the way."),
+    ], "The display sits upside down compared with the first design. Turn the picture and touch 180 degrees in software."),
     ("Fit the tilt feet", ["step-5.png"], [
         "Cut 80 mm of 1.75 mm filament.",
         "Line up both feet in their pockets under the front edge, tall foot on the left as you look at the screen.",
@@ -324,24 +328,21 @@ STEPS = [
     ("Build the frame assembly", ["step-6.png"], [
         "Stand the power bank on its long edge in the frame cradle: port end toward the open right-hand bay, LED face away from the frame, button on top.",
         "Lay the bank clamp along the top and screw it to the frame with 2 x M3 x 8. The notch goes over the bank button.",
-        "On the other side, screw the Raspberry Pi to the four standoffs with M2.5 x 6. microSD end toward the bay, GPIO edge down.",
-        "Plug the shim onto the GPIO header.",
+        "On the other side, screw the Pi riser to the four Pi standoffs with M2.5 x 6, pads facing away from the frame.",
     ], None),
     ("Cable up and drop the frame in", ["step-7.png"], [
-        "Before the frame goes in: plug the HDMI ribbon into the display (bottom edge) and the 8 jumpers into the display header (top edge). The plug's small board should point back, away from the screen.",
-        "Plug the CSI ribbon from the camera into the Pi's camera socket. It runs behind the display and over the top of the Pi with one fold.",
-        "Lower the frame assembly onto the four posts, Pi side down toward the display.",
-        "Plug the HDMI ribbon into the Pi (top edge) and the jumpers into the shim terminals (bottom edge).",
+        "Plug the right-angle micro-USB into the Pi (top edge), cable pointing toward the back.",
+        "Lower the frame assembly onto the four posts, riser side down. The riser pads land behind the Pi's four holes.",
         "Screw the frame to the posts with 4 x M3 x 8.",
-        "Plug the USB-A lead into the bank, run it up and over to the Pi's micro-USB power port. Coil the spare length in the free space.",
-    ], "The HDMI cable and jumpers cross the joint between the frame and the shell. Route them before you screw the frame down."),
+        "Plug the USB-A end into the bank. Coil the spare length in the bay.",
+    ], "The riser pads stop just short of the Pi. If the stack rattles, stick a little foam tape on the pads."),
     ("Prepare the back shell", ["step-8a.png", "step-8b.png"], [
         "Mount the shutter button through the hole in the top face and tighten its nut inside.",
         "Mount the panel USB-C in the charge-port cutout on the back face with 2 x M3 screws and nuts inside.",
         "Press the stripe inlay into its groove and the grip panel into its recess on the outside.",
     ], "The outer USB-C nut sits about 2 mm from the side wall. Use a nut driver or needle-nose pliers."),
     ("Close the case", ["step-9.png"], [
-        "Connect the button wires to the shim and plug the panel USB-C lead into the bank's USB-C port.",
+        "Push the button wires (already soldered to the Pi) onto the button's terminals, and plug the panel USB-C lead into the bank's USB-C port.",
         "Leave the button and charge wire loops in the plug bay on the right.",
         "Bring the back shell down onto the screen shell. The tongue on the screen shell goes into the groove on the back shell.",
         "Turn it over and drive the 8 x M3 x 12 closure screws in from the screen face. Snug, not tight.",
@@ -535,7 +536,7 @@ def build_pdf():
     story.append(Paragraph("Before closing up, check", CARD_T))
     for t in [
         "CSI ribbon is not kinked where it folds over the top edge of the Pi.",
-        "HDMI ribbon and the 8 display jumpers are fully seated at both ends.",
+        "The U-turn HDMI adapter is fully seated in both sockets and the display is pushed all the way onto the header.",
         "The micro-USB power plug has room above the Pi (it is the tightest bend in the case).",
         "Button and charge-port wires are not lying on the seam.",
         "The power bank button can be reached through the notch in the bank clamp.",

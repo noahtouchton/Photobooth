@@ -1,5 +1,5 @@
 [Unit]
-Description=Photobooth flash ring helper (WS2812 on GPIO 18)
+Description=Photobooth flash ring helper (WS2812 on GPIO 12)
 
 [Service]
 # rpi_ws281x lives in its own venv in /opt/flashd (see README)

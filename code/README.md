@@ -1,7 +1,7 @@
 # Camera app
 
 Pygame app for the camera: live preview on the 480 x 320 touch screen, shutter
-button on GPIO 17, WS2812 flash ring on GPIO 18, Pi camera (OV5647).
+button on GPIO 26, 8-LED WS2812 flash ring on GPIO 12, Raspberry Pi Camera Module 3.
 
 ## How it works
 
@@ -58,13 +58,13 @@ apt pygame is built against the system SDL, which has the KMS/DRM driver.
 
 If the picture is upside down or mirrored wrong, change `CAMERA_HFLIP` /
 `CAMERA_VFLIP` in `settings.py`. `rpicam-hello --list-cameras` should list the
-OV5647; if it says "No cameras available", check the ribbon (contacts toward
+camera; if it says "No cameras available", check the ribbon (contacts toward
 the board at the camera end, blue stiffener toward the USB ports at the Pi).
 
 ### Flash ring
 
 The ring needs root, so a small helper drives it and the app talks to it over
-UDP. The helper gets its own venv in `/opt/flashd`. GPIO 18's PWM is shared
+UDP. The helper gets its own venv in `/opt/flashd`. GPIO 12's PWM is shared
 with analog audio, so audio is turned off (needs a reboot):
 
 ```bash

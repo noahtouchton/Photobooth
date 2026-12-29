@@ -1,6 +1,6 @@
 """The WS2812 flash ring.
 
-Driving WS2812 LEDs from GPIO 18 needs root, and the app should not run as
+Driving WS2812 LEDs from GPIO 12 needs root, and the app should not run as
 root, so the LEDs are driven by a small helper (tools/flashd.py) that runs as a
 root service. This class sends it one-line UDP commands. If the helper is not
 running the packets are simply dropped, so the app works without a ring.

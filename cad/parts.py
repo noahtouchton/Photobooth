@@ -97,30 +97,37 @@ def _lens_insert_raw():
 
 
 def _ring_carrier_raw():
-    """Back plate: seats the ring, baffles the lens, carries the camera board."""
+    """Back plate behind the shell wall: centres the 8-LED ring, carries the Camera Module 3.
+
+    2026-12-29 redesign. The lens insert is unchanged; its ring pocket is bigger than the
+    ring, so a collar on this part fills it. The camera board's front face sits flat on the
+    plate's rear face and screws to four M2 inserts in the plate.
+    """
     cx, cz = p.cam_cx, p.cam_cz
     y_in = p.D - p.wall
-    c = cyl_y(cx, cz, p.ring_r - 0.15, y_in, p.y_ring0)                       # disc inside the wall
-    c = c.union(box(cx - p.lobe_off - 5, cx + p.lobe_off + 5, y_in - 2.5, y_in, cz - 5, cz + 5))  # clamp bar behind the wall
-    c = c.union(cyl_y(cx, cz, p.baffle_od / 2, p.y_ring0, p.y_lens_tip))      # light baffle tube
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            c = c.union(cyl_y(cx + sx * p.cam_hole_dx / 2, cz + sz * p.cam_hole_dz / 2, p.cam_post_r, p.y_cam_pcb, y_in))
-    c = c.cut(cyl_y(cx, cz, p.baffle_id / 2, p.y_cam_pcb - 1, p.y_lens_tip + 1))  # lens bore
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            c = c.cut(cyl_y(cx + sx * p.cam_hole_dx / 2, cz + sz * p.cam_hole_dz / 2, p.cam_screw_pilot / 2,
-                            p.y_cam_pcb - 1, p.y_cam_pcb + p.ins_m2_len + 0.5))
-    for s in (-1, 1):
-        c = c.cut(cyl_y(cx + s * p.lobe_off, cz, p.m25_clear / 2, y_in - 4, y_in + 1))
-    # ring pigtail: leaves the rim radially, turns back through this slot (rotate the ring so it is at the top)
-    c = c.cut(box(cx - 3, cx + 3, y_in - 1, p.y_ring0 + 1, cz + p.ring_od / 2 - 3, cz + p.ring_r + 1))
+    r_pocket = p.ring_r - 0.15
+    c = cyl_y(cx, cz, r_pocket, y_in, p.y_ring0)                              # disc inside the wall
+    c = c.union(cyl_y(cx, cz, r_pocket, p.y_ring0, p.y_dif0).cut(              # collar round the ring
+        cyl_y(cx, cz, p.fring_od / 2 + 0.2, p.y_ring0 - 1, p.y_dif0 + 1)))
+    hx = p.lobe_off + 5
+    c = c.union(box(cx - hx, cx + hx, p.y_cam_pcb, y_in, cz - 18, cz + 18))    # plate behind the wall
+    h = p.cam_house / 2 + 0.4                                                  # sensor housing + lens
+    c = c.cut(box(cx - h, cx + h, p.y_cam_pcb - 1, p.y_ring0 + 0.01, cz - h, cz + h))
+    # relief for the flex joint below the housing (height not on the drawing)
+    c = c.cut(box(cx - 11.0, cx - h + 0.01, p.y_cam_pcb - 1, p.y_cam_pcb + 1.5, cz - 6.8, cz + 6.8))
+    for u, v in p.cam_holes:                                                  # M2 inserts, from the back
+        c = c.cut(cyl_y(cx + u, cz + v, p.cam_screw_pilot / 2, p.y_cam_pcb - 1, p.y_cam_pcb + p.ins_m2_len + 0.4))
+    for s in (-1, 1):                                                         # M2.5 into the lens insert lobes
+        c = c.cut(cyl_y(cx + s * p.lobe_off, cz, p.m25_clear / 2, p.y_cam_pcb - 1, y_in + 1))
+    # ring wires: solder pads turned toward +x, wires go straight back through this slot
+    c = c.cut(box(cx + p.cam_u1 + 0.5, cx + 14.4, p.y_cam_pcb - 1, p.y_ring0 + 0.01,
+                  cz - p.fring_wires / 2 - 1.0, cz + p.fring_wires / 2 + 1.0))
     return c
 
 
 def _diffuser_raw():
     d = cyl_y(p.cam_cx, p.cam_cz, p.ring_r - 0.15, p.y_dif0, p.y_lens_tip)
-    return d.cut(cyl_y(p.cam_cx, p.cam_cz, p.baffle_od / 2 + 0.2, p.y_dif0 - 1, p.y_lens_tip + 1))
+    return d.cut(cyl_y(p.cam_cx, p.cam_cz, p.dif_id / 2, p.y_dif0 - 1, p.y_lens_tip + 1))
 
 
 def _turret_hole():
@@ -350,6 +357,27 @@ def bank_clamp():
     return c
 
 
+def pi_riser():
+    """Bolts to the frame's four Pi standoffs and backs up the stacked Pi (2026-12-29).
+
+    The Pi hangs on the display header; the bezel holds the display. The pads stop
+    riser_gap short of the Pi so the stack is never pushed against the bezel.
+    """
+    y0, y1 = p.y_riser0, p.y_pi_bot
+    cols = sorted({x for x, _ in p.pi_holes})
+    zs = [z for _, z in p.pi_holes + p.pi2_holes]
+    z0, z1 = min(zs) - 5, max(zs) + 5
+    r = union([box(x - 5, x + 3.5, y0, y1, z0, z1) for x in cols])           # +3.5: clear the shell post
+    zm = (p.pi2_holes[0][1] + p.pi_holes[1][1]) / 2
+    r = r.union(box(cols[0], cols[1], y0, y1, zm - 4, zm + 4))
+    for x, z in p.pi2_holes:
+        r = r.union(cyl_y(x, z, 3.2, p.y_pi2_bot + p.riser_gap, y0))
+        r = r.cut(cyl_y(x, z, 2.3, p.y_pi2_bot, p.y_pi2_bot + p.riser_gap + 2.0))   # room for a screw head
+    for x, z in p.pi_holes:                                                   # M2.5 x 6 into the frame inserts
+        r = r.cut(cyl_y(x, z, p.m25_clear / 2 + 0.4, y0 - 1, y1 + 1))
+    return r
+
+
 # ------------------------------------------------------------------ stand-in components
 def components():
     """Purchased parts as simple keep-out solids, for fit checks and renders."""
@@ -361,33 +389,40 @@ def components():
         d = d.union(box(xt - p.disp_tab_len / 2, xt + p.disp_tab_len / 2, p.y_glass, p.y_disp_back,
                         p.disp_z0, p.disp_z1))
     c["display"] = d
-    hx0 = p.disp_x0 + p.disp_hdr_x0
-    c["display-header-jumpers"] = box(hx0, hx0 + p.disp_hdr_len, p.y_disp_back,
-                                      p.y_disp_back + p.disp_hdr_h + p.jumper_len, p.disp_z1 - 6, p.disp_z1 - 1)
-    dhx = p.disp_x0 + p.disp_hdmi_x
-    c["hdmi-plug-display"] = box(dhx - p.hdmi_plug_w / 2, dhx + p.hdmi_plug_w / 2, p.y_disp_back,
-                                 p.y_disp_back + p.hdmi_plug_t, p.disp_z0 - p.hdmi_plug_len, p.disp_z0)
-    c["pi-stack"] = box(p.pi_x0 - 2.5, p.pi_x1, p.y_pi_bot - p.pi_shim_h, p.y_pi_bot, p.pi_z0, p.pi_z1)
-    c["shim-terminals"] = box(p.pi_x1 - 64, p.pi_x1 - 1, p.y_pi_bot - p.pi_shim_h, p.y_pi_bot - 10,
-                              p.pi_z0 - p.shim_overhang, p.pi_z0)
-    zc = (p.pi_z0 + p.pi_z1) / 2
-    c["microsd"] = box(p.pi_x1 - 12, p.pi_x1 + 2.3, p.y_pi_bot + 0.2, p.y_pi_bot + 1.6, zc - 5.5, zc + 5.5)
+    # --- Pi stack (display plugged onto the GPIO, 2026-12-29)
+    gx0, gx1 = p.gpio_pin1_x - 19 * 2.54 - 1.3, p.gpio_pin1_x + 1.3        # 40-pin header
+    gz0, gz1 = p.pi2_z0 + 3.5 - 2.55, p.pi2_z0 + 3.5 + 2.55
+    c["display-socket"] = box(p.gpio_pin1_x - 12 * 2.54 - 1.3, gx1, p.y_disp_back, p.y_pi2_top, gz0, gz1)
+    c["pi-board"] = box(p.pi_x0, p.pi_x1, p.y_pi2_top, p.y_pi2_bot, p.pi2_z0, p.pi2_z1)
+    c["pi-ports"] = box(p.pi_x0 - 2.5, p.pi_x0 + 21.5, p.y_pi2_top - 16, p.y_pi2_top, p.pi2_z0 + 1.5, p.pi2_z1 - 1.5)
+    # pin tails behind the Pi, plus the wires soldered to them
+    c["gpio-solder"] = box(gx0, gx1, p.y_pi2_bot, p.y_pi2_bot + 6, gz0, gz1)
+    zc = (p.pi2_z0 + p.pi2_z1) / 2
+    c["microsd"] = box(p.pi_x1 - 12, p.pi_x1 + 2.3, p.y_pi2_bot + 0.2, p.y_pi2_bot + 1.6, zc - 5.5, zc + 5.5)
     hx = p.pi_x1 - p.pi_hdmi_from_sd_end
-    c["hdmi-plug-pi"] = box(hx - p.hdmi_plug_w / 2, hx + p.hdmi_plug_w / 2, p.y_pi_bot - 1.4 - p.hdmi_plug_t,
-                            p.y_pi_bot - 1.4, p.pi_z1, p.pi_z1 + p.hdmi_plug_len)
+    c["hdmi-link"] = box(hx - 11, hx + 11, p.y_disp_back, p.y_pi2_top, p.pi2_z1, p.disp_z1 + p.hdmi_link_h)
     mx = p.pi_x1 - p.pi_musb_from_sd_end
-    c["micro-usb-plug"] = box(mx - 5.5, mx + 5.5, p.y_pi_bot - 8, p.y_pi_bot, p.pi_z1, p.pi_z1 + p.micro_usb_overmold)
+    c["micro-usb-plug"] = box(mx - 5.5, mx + 5.5, p.y_pi2_top - 8, p.y_pi2_top, p.pi2_z1, p.pi2_z1 + p.musb_ra_h)
+    # right-angle plug: the cable leaves toward the back, over the frame, to the bay
+    c["micro-usb-cable"] = box(mx - 2.5, mx + 2.5, p.y_pi2_top, p.y_bank1, p.pi2_z1 + p.musb_ra_h - 6,
+                               p.pi2_z1 + p.musb_ra_h)
     c["bank"] = rbox(p.bank_x0, p.bank_x1, p.bank_z0, p.bank_z1, p.y_bank0, p.y_bank1, 6.0)
     pz = p.bank_z0 + p.bank_port_z
     yb = (p.y_bank0 + p.y_bank1) / 2
     c["usb-a-plug"] = box(p.bank_x1, p.bank_x1 + p.usb_a_overmold, yb - 4, yb + 4, pz - p.usb_a_overmold_w / 2, pz + p.usb_a_overmold_w / 2)
     pz = p.bank_z0 + p.bank_usbc_z
     c["usb-c-plug"] = box(p.bank_x1, p.bank_x1 + p.usb_c_overmold, yb - 3.5, yb + 3.5, pz - 6, pz + 6)
-    c["camera"] = to_screen_face(box(p.cam_cx - p.cam_w / 2, p.cam_cx + p.cam_w / 2, p.y_cam_pcb - p.cam_pcb_t, p.y_cam_pcb,
-                                     p.cam_cz - p.cam_h / 2, p.cam_cz + p.cam_h / 2).union(
-        cyl_y(p.cam_cx, p.cam_cz, p.cam_lens_d / 2, p.y_cam_pcb, p.y_lens_tip)))
-    c["flash-ring"] = to_screen_face(cyl_y(p.cam_cx, p.cam_cz, p.ring_od / 2, p.y_ring0, p.y_ring0 + p.ring_t).cut(
-        cyl_y(p.cam_cx, p.cam_cz, p.ring_id / 2, p.y_ring0 - 1, p.y_ring0 + p.ring_t + 1)))
+    # Camera Module 3, ribbon edge toward +x
+    cx, cz, y = p.cam_cx, p.cam_cz, p.y_cam_pcb
+    cam = box(cx + p.cam_u0, cx + p.cam_u1, y - p.cam_pcb_t, y, cz - p.cam_v, cz + p.cam_v)
+    h = p.cam_house / 2
+    cam = cam.union(box(cx - h, cx + h, y, y + p.cam_house_h, cz - h, cz + h))
+    cam = cam.union(cyl_y(cx, cz, p.cam_lens_r, y + p.cam_house_h, y + p.cam_lens_h))
+    cam = cam.union(box(cx + p.cam_u1 - p.cam_conn_l, cx + p.cam_u1, y - p.cam_pcb_t - p.cam_conn_t,
+                        y - p.cam_pcb_t, cz - p.cam_conn_w / 2, cz + p.cam_conn_w / 2))
+    c["camera"] = to_screen_face(cam)
+    c["flash-ring"] = to_screen_face(cyl_y(p.cam_cx, p.cam_cz, p.fring_od / 2, p.y_ring0, p.y_ring0 + p.fring_t).cut(
+        cyl_y(p.cam_cx, p.cam_cz, p.fring_id / 2, p.y_ring0 - 1, p.y_ring0 + p.fring_t + 1)))
     c["button"] = cyl_z(p.btn_x, p.btn_y, 7.9, p.H - p.btn_depth, p.H).union(
         cyl_z(p.btn_x, p.btn_y, p.btn_bezel_d / 2, p.H, p.H + 2))
     c["usbc-panel"] = box(p.usbc_cx - p.usbc_body_w / 2, p.usbc_cx + p.usbc_body_w / 2, p.D - p.usbc_depth, p.D,
@@ -414,7 +449,8 @@ PARTS = {
     "display-bezel": (display_bezel, "PLA", "galaxy-black", GBLACK, "screen-side lip on the plate", "under the 4 screw ears", -95),
     "display-clips": (display_clips, "PETG", "black", BLACK, "flat, set of 4 in one file", "none", -30),
     "lens-insert": (lens_insert, "PETG", "black", BLACK, "front rim on the plate", "under the flange", -125),
-    "ring-carrier": (ring_carrier, "PETG", "black", BLACK, "camera posts up", "under the disc, around the baffle tube", -30),
+    "ring-carrier": (ring_carrier, "PETG", "black", BLACK, "flat plate face (camera side) on the plate", "none", -30),
+    "pi-riser": (pi_riser, "PETG", "black", BLACK, "flat back face on the plate, pads up", "none", 12),
     "diffuser": (diffuser, "PETG", "white", WHITE, "flat", "none", -105),
     "foot-tall": (lambda: foot("foot-tall"), "PETG", "black", BLACK, "on its side face", "none", -55),
     "foot-short": (lambda: foot("foot-short"), "PETG", "black", BLACK, "on its side face", "none", -55),
@@ -429,7 +465,7 @@ for _n in bumpers():
 
 def coupons():
     """Small test-fit prints cut from the real geometry."""
-    ss, fr = screen_shell(), frame()
+    ss, fr, bs = screen_shell(), frame(), back_shell()
     m = 6
     return {
         "coupon-display-opening_PETG": ss.intersect(
@@ -443,6 +479,11 @@ def coupons():
         "coupon-bezel-window_PLA": display_bezel().intersect(
             box(p.nose_x0 - 1, p.nose_x1 + 1, -p.bezel_proud - 1, p.bezel_lip_t - p.bezel_proud + 1.5,
                 p.nose_z0 - 1, p.nose_z1 + 1)),
+        # back shell is not printed yet: test the bought button and charge port first
+        "coupon-button-hole_PETG": bs.intersect(
+            box(p.btn_x - 13, p.btn_x + 13, p.btn_y - 13, p.btn_y + 13, p.H - p.wall - 0.5, p.H + 1)),
+        "coupon-charge-port_PETG": bs.intersect(
+            box(p.usbc_cx - 17, p.usbc_cx + 17, p.D - p.wall - 0.5, p.D + 1, p.usbc_cz - 10, p.usbc_cz + 10)),
         "coupon-bank-cradle_PETG": fr.intersect(
             box(p.bank_x0 - 3, p.bank_x1 + 3, p.y_f0, p.D, 0, p.clamp_z1 + 9)),
     }

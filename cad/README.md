@@ -65,21 +65,35 @@ and the stand-in components. Cables and wires are not modelled.
   Lying flat needs about 76 mm of depth for a 68 mm wide bank. On edge it stays
   in the lower 75 mm of the case and keeps depth down.
 - **Frame plate** sits between the bank (back) and the Pi stack (screen side) and
-  screws to four posts in the screen shell. Bank, Pi and shim come out as one
-  assembly. The camera board rides on the ring carrier behind the lens insert,
-  per brief section 4 item 5, so the lens stays centred in the ring.
+  screws to four posts in the screen shell. Bank and Pi riser come out with it.
+  The camera board rides on the ring carrier behind the lens insert, per brief
+  section 4 item 5, so the lens stays centred in the ring.
 - **Lens turret is left of the screen**, level with the screen centre (x 42,
   z 59). It uses the free volume beside the Pi. The lens is about 75 mm to the
   side of the screen centre, so eyes looking at the screen read as looking
   slightly off-lens.
-- **Display is separate from the Pi** (update 2026-11-11). It sits in the bezel
-  pocket in the screen shell, held by four clips on the bezel screws, and connects
-  to the shim by 8 jumpers plus an HDMI cable. Its header edge is up, above the
-  Pi's HDMI plug, which centres the screen vertically on its face. The
-  display's own HDMI plug points down between the display and the Pi stack, and
-  that plug's thickness is what sets the gap between them.
+- **Display is stacked on the Pi** (redesign 2026-12-29, after first assembly).
+  The picture only works with the MPI3508 plugged straight onto the GPIO, so the
+  separate-display layout (shim, 8 jumpers, HDMI ribbon) is gone. The stack sits
+  in the bezel pocket, held by the four clips. The display is turned 180 degrees
+  from the first design (header edge down, HDMI edge up) so the Pi keeps its
+  place; picture and touch are rotated 180 in software. A U-turn HDMI adapter
+  joins the two HDMI sockets on the top edge. The new `pi-riser` screws to the
+  frame's old Pi standoffs and its pads back up the Pi, 0.4 mm short, so the
+  bezel stays the datum. Every part printed before 2026-12-29 is unchanged except
+  the ring carrier and diffuser.
+- **Wiring** goes to the pin tails on the back of the Pi header, because the
+  display covers pins 1 to 26: flash ring data on GPIO 12 (pin 32), button on
+  GPIO 26 (pin 37), 5 V from pins 2 and 4, ground on 30, 34 and 39.
+- **Camera is a Raspberry Pi Camera Module 3** (2026-12-29), modelled from the
+  official drawing. Its front face sits flat on the ring carrier plate and screws
+  to four M2 inserts in it. The flash ring is the 8-LED one actually bought
+  (26.8 mm, 12.1 mm hole); a collar on the carrier centres it in the lens
+  insert's larger pocket. Its thick wires go straight back through a slot on the
+  display side of the carrier.
 - **Pi is rotated** so the microSD end faces the plug bay on the viewer's right,
-  GPIO edge down, power and HDMI edge up. One door on the screen face then
+  GPIO edge down, power and HDMI edge up. The power plug needs a right-angle
+  micro-USB now that the Pi sits 18 mm higher. One door on the screen face then
   reaches the card and the bank's port end.
 - **Lens turret** stands 6.5 mm proud of the screen face and is the first contact
   face-down. The rim is 2 mm ahead of the lens. Bumpers stand 1.5 mm proud
@@ -124,7 +138,8 @@ brief, so do not leave the camera on a car dashboard in summer.
 | bank-clamp | PETG black | frame-side face down | under the two screw tabs |
 | display-clips (4 in one file) | PETG black | flat | none |
 | lens-insert | PETG black | front rim down | under the flange |
-| ring-carrier | PETG black | camera posts up | under the disc |
+| ring-carrier | PETG black | flat camera face down | none |
+| pi-riser | PETG black | flat back down, pads up | none |
 | diffuser | PETG white or natural, 0.8 mm | flat | none |
 | display-bezel | PLA galaxy black | screen lip down | under the 4 screw ears |
 | access-door | PLA galaxy green | outer face down | none |
@@ -143,40 +158,31 @@ Rotate in the slicer: STLs are exported in assembly orientation.
 | Frame to screen shell posts, 4 places | M3 x 8 | screen shell posts |
 | Bank clamp to frame, 2 places | M3 x 8 | frame bosses |
 | Access door, 2 places | M3 x 6 | screen shell |
-| Pi to frame standoffs, 4 places | M2.5 | frame |
+| Pi riser to frame standoffs, 4 places | M2.5 x 6 | frame |
 | Display bezel ears + display clips, 4 places | M2.5 x 8 | screen shell bosses |
 | Lens insert to ring carrier, 2 places | M2.5 x 6 | lens insert lobes |
-| Camera board to carrier posts, 4 places | M2 x 5 | M2 inserts in the carrier posts |
+| Camera Module 3 to ring carrier, 4 places | M2 x 5 | M2 inserts in the carrier plate |
 | Panel USB-C, 2 places | M3 into the connector ears | none |
 | Tilt feet pivot | 80 mm of 1.75 mm filament | snap groove in the base |
 
 ## Pinch points to watch at assembly
 
-- CSI ribbon: from the camera board beside the screen, across behind the display
-  and over the top edge of the Pi to the CSI socket. It needs one fold and stays
-  inside the screen shell. It is not modelled.
+- CSI ribbon: from the camera board beside the screen, over the top edge of the
+  Pi to the CSI socket. Plug it in before the display goes on the Pi: the socket
+  is covered afterwards. It is not modelled.
 - Button wires and the charge-port lead bridge the two shells. Leave the loops in
   the plug bay. The ring wires no longer cross the seam.
-- HDMI cable: from the bottom edge of the display, around to the top edge of the
-  Pi. It crosses the frame assembly to screen shell joint, so plug it in last
-  before the frame drops in.
-- The 8 display jumpers run from the top of the display down to the shim
-  terminals at the bottom of the Pi. Same joint, same rule.
+- Ring and button wires are soldered to the back of the Pi header before the
+  display goes on. The button end gets spade terminals so the back shell can
+  come off.
 - USB-A lead: out of the bank into the bay, up and over to the Pi power port on
-  the top edge of the Pi.
+  the top edge of the Pi, right-angle plug pointing back.
 
 ## Still open
 
-1. **HDMI plug stand-out.** The cable is chosen and measured (2026-12-06): chenyang
-   FPC ribbon, HDMI Type A male at both ends, 90 degree UP, 0.2 m. Each plug sits on
-   an adapter board 16.5 wide and 14.7 deep, 16.6 mm overall along the plug. How far
-   it stands out past the board edge when plugged in is estimated at 9 mm
-   (16.6 minus about 8.5 inside the socket). Measure it plugged into the Pi.
-2. **Display lit-area position.** The 0.1 in narrow margin is assumed to be on
-   the header edge of the board, with the 0.27 in wide margin opposite. Left and
-   right are kept centred, because 0.1 in each side does not add up to the
-   85.5 mm board width. The bezel coupon will show both.
-3. **Panel USB-C lead plug** overmold length at the bank end is not measured.
+1. **Pi position in the stack.** Assumed centred under the display. The riser
+   pads are 6.4 mm across, so 1 to 2 mm off still lands on the Pi's hole pads.
+2. **Panel USB-C lead plug** overmold length at the bank end is not measured.
 
 ## Risks to check on the bench
 
@@ -199,18 +205,18 @@ Rotate in the slicer: STLs are exported in assembly orientation.
   The outer nut sits about 2 mm from the side wall.
 - **1 ft USB cable** has to be coiled inside. The lens turret now uses part of
   the free volume beside the Pi, and no tie-down is modelled.
-- **Power plug headroom.** The micro-USB plug leaves the top edge of the Pi with
-  46 mm to the roof, 1 mm short of overmold plus a 25 mm bend.
+- **Power plug headroom.** The Pi's top edge is 28 mm under the roof, so a
+  straight micro-USB plug cannot bend. Use a right-angle one.
 - **M3 inserts are 5.0 mm OD.** Bosses are 10 mm OD and pilot holes 4.4 mm.
   Confirm the pilot size on a coupon.
-- **Jumpers into the display header.** 22 AWG stranded wire will not stay in a
-  female header on its own. Use male Dupont-ended jumpers.
 - **Display clips** press on the back of the display board 0.5 to 3 mm in from
   the top and bottom edges. Check those spots are free of components.
-- **Flash ring pigtail** leaves the rim radially. Rotate the ring so the pigtail
-  is at the top, where the insert and carrier are notched for it.
-- **Camera lens holder** sits between four 6 mm posts 17.5 mm apart. Check the
-  holder base and any parts near the holes clear them.
+- **Camera front face** lies flat on the ring carrier plate. The drawing shows a
+  flex joint below the sensor housing with no height given; the plate has a
+  1.5 mm relief there. If the board rocks, look there first.
+- **Lens view** is about 3.9 mm behind the diffuser face, inside the ring hole.
+  The 12.6 mm diffuser hole clears a 75 degree diagonal view; check the corners
+  of a test photo for dark edges.
 
 ## Not done in this pass
 

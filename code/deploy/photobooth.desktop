@@ -1,0 +1,4 @@
+[Desktop Entry]
+Type=Application
+Name=Photobooth
+Exec=/home/pi/Photobooth/code/.venv/bin/python /home/pi/Photobooth/code/main.py

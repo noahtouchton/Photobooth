@@ -1,0 +1,10 @@
+[Unit]
+Description=Photobooth flash ring helper (WS2812 on GPIO 18)
+
+[Service]
+ExecStart=/usr/bin/python3 /home/pi/Photobooth/code/tools/flashd.py
+Restart=on-failure
+User=root
+
+[Install]
+WantedBy=multi-user.target

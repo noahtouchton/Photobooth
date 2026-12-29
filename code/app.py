@@ -1,34 +1,99 @@
+import subprocess
+
 import pygame
+
 import settings
+import storage
+import ui
+from events import BUTTON_PRESSED
+from hardware.button import ShutterButton
+from hardware.camera import open_camera
+from hardware.flash import FlashRing
+from scenes.camera_view import CameraScene
+from scenes.gallery import GalleryScene
+from scenes.menu import MenuScene
+from scenes.review import ReviewScene
+from scenes.shoot import ShootScene
+from user_settings import UserSettings
+
 
 class App:
-    def __init__(self):
+    SCENES = {
+        "camera": CameraScene,
+        "shoot": ShootScene,
+        "review": ReviewScene,
+        "menu": MenuScene,
+        "gallery": GalleryScene,
+    }
+
+    def __init__(self, fullscreen=False, camera="auto", on_pi=False):
         pygame.init()
-
-        flags = pygame.FULLSCREEN if settings.FULLSCREEN else 0
-        self.screen = pygame.display.set_mode(settings.SCREEN_SIZE, flags)
         pygame.display.set_caption(settings.TITLE)
+        if fullscreen:
+            self.screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+            pygame.mouse.set_visible(False)  # touch screen: no pointer
+        else:
+            self.screen = pygame.display.set_mode(settings.SCREEN_SIZE)
 
+        self.on_pi = on_pi
         self.clock = pygame.time.Clock()
         self.running = True
+        self.power_off_requested = False
+
+        storage.ensure_dirs()
+        self.prefs = UserSettings()
+        self.toast = ui.Toast()
+        self.flash = FlashRing()
+        self.flash.off()
+        self.button = ShutterButton()
+        self.camera = open_camera(camera)
+
+        self.scene = None
+        self.change_scene("camera")
+
+    def change_scene(self, name, **kwargs):
+        if self.scene is not None:
+            self.scene.on_exit()
+        self.scene = self.SCENES[name](self, **kwargs)
+
+    def show_toast(self, message, seconds=2.0):
+        self.toast.show(message, seconds)
+
+    def request_power_off(self):
+        self.power_off_requested = True
+        self.running = False
 
     def run(self):
-        while self.running:
-            dt = self.clock.tick(settings.FPS) / 1000.0
-            self.handle_events()
-            self.update(dt)
-            self.draw()
+        try:
+            while self.running:
+                dt = self.clock.tick(settings.FPS) / 1000
+                self.handle_events()
+                self.scene.update(dt)
+                self.toast.update(dt)
+                self.scene.draw(self.screen)
+                self.toast.draw(self.screen)
+                pygame.display.flip()
+        finally:
+            self.shutdown()
 
     def handle_events(self):
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.running = False
-            elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+            elif event.type == pygame.KEYDOWN and event.key in (pygame.K_ESCAPE, pygame.K_q):
                 self.running = False
+            elif event.type == pygame.KEYDOWN and event.key in (pygame.K_SPACE, pygame.K_RETURN):
+                # keyboard stand-in for the shutter button
+                pygame.event.post(pygame.event.Event(BUTTON_PRESSED))
+            else:
+                self.scene.handle_event(event)
 
-    def update(self, dt):
-        pass
-
-    def draw(self):
-        self.screen.fill(settings.BG_COLOR)
-        pygame.display.flip()
+    def shutdown(self):
+        if self.scene is not None:
+            self.scene.on_exit()
+        self.flash.close()
+        self.button.close()
+        self.camera.stop()
+        pygame.quit()
+        if self.power_off_requested and self.on_pi:
+            subprocess.run(["sudo", "shutdown", "-h", "now"])

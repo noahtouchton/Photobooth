@@ -7,6 +7,8 @@ User=photobooth
 WorkingDirectory=/home/photobooth/Photobooth/code
 # Pi OS Lite has no desktop: SDL draws straight to the display with KMS/DRM
 Environment=SDL_VIDEODRIVER=kmsdrm
+# print() output goes straight to the journal (journalctl -u photobooth)
+Environment=PYTHONUNBUFFERED=1
 ExecStart=/home/photobooth/Photobooth/code/.venv/bin/python main.py --fullscreen
 Restart=on-failure
 RestartSec=5

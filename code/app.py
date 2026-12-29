@@ -30,7 +30,9 @@ class App:
         pygame.init()
         pygame.display.set_caption(settings.TITLE)
         if fullscreen:
-            self.screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+            # Always lay out at 480 x 320 and let SDL scale to whatever the HDMI
+            # output is (720 x 480 on the Pi: HDMI can't carry 480 x 320 itself).
+            self.screen = pygame.display.set_mode(settings.SCREEN_SIZE, pygame.FULLSCREEN | pygame.SCALED)
             pygame.mouse.set_visible(False)  # touch screen: no pointer
         else:
             self.screen = pygame.display.set_mode(settings.SCREEN_SIZE)

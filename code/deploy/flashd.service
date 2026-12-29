@@ -2,8 +2,10 @@
 Description=Photobooth flash ring helper (WS2812 on GPIO 18)
 
 [Service]
-ExecStart=/usr/bin/python3 /home/photobooth/Photobooth/code/tools/flashd.py
+# rpi_ws281x lives in its own venv in /opt/flashd (see README)
+ExecStart=/opt/flashd/bin/python /home/photobooth/Photobooth/code/tools/flashd.py
 Restart=on-failure
+RestartSec=5
 User=root
 
 [Install]

@@ -1,0 +1,15 @@
+[Unit]
+Description=Photobooth camera app (fullscreen on the console, no desktop needed)
+After=flashd.service
+
+[Service]
+User=photobooth
+WorkingDirectory=/home/photobooth/Photobooth/code
+# Pi OS Lite has no desktop: SDL draws straight to the display with KMS/DRM
+Environment=SDL_VIDEODRIVER=kmsdrm
+ExecStart=/home/photobooth/Photobooth/code/.venv/bin/python main.py --fullscreen
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
